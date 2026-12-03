@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f8fa">
+  <title>CRM Content Library</title>
+  <link rel="stylesheet" href="styles.css?v=20261203-3">
+</head>
+<body>
+  <div id="login-screen" class="login-wrap">
+    <div class="login-card">
+      <div class="brand-mark">✳</div>
+      <p class="eyebrow">CRM CONTENT LIBRARY</p>
+      <h1>Библиотека коммуникаций</h1>
+      <p class="muted">Войдите, чтобы работать с кампаниями, Push и Email.</p>
+      <form id="login-form">
+        <label>Email<input id="email" type="email" autocomplete="username" required placeholder="name@company.com"></label>
+        <label>Пароль<input id="password" type="password" autocomplete="current-password" required placeholder="Ваш пароль"></label>
+        <button class="primary full" type="submit">Войти</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+      <p class="tiny muted">Доступ только по приглашению администратора.</p>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span class="brand-mark small">✳</span><div><strong>CRM Library</strong><small>Content workspace</small></div></div>
+      <div class="side-label">РАБОЧИЕ ПРОСТРАНСТВА</div>
+      <button class="nav-item active" data-workspace="ru">🇷🇺 Россия</button>
+<button class="nav-item " data-workspace="kz">🇰🇿 Казахстан</button>
+<button class="nav-item " data-workspace="zoo">🦖 Зоозавр</button>
+<button class="nav-item " data-workspace="by">🇧🇾 Беларусь</button>
+      <div class="sidebar-bottom">
+        <div class="user-chip"><span class="avatar">●</span><span id="user-email">Пользователь</span></div>
+        <button id="logout" class="nav-item">↪ <span>Выйти</span></button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.03-3</small></div>
+        <div class="topbar-actions"><button id="import-campaigns" class="secondary" type="button">↑ Импорт из Excel</button><button id="export-campaigns" class="secondary" type="button">↓ Экспорт раздела</button><button id="export-all-workspaces" class="secondary" type="button">↓ Экспорт всей базы</button><button id="add-campaign" class="primary">＋ Новая кампания</button></div>
+        <input id="import-file" type="file" accept=".xlsx,.xls,.csv" hidden>
+      </header>
+
+      <section class="toolbar">
+        <div class="searchbox">⌕ <input id="search" type="search" placeholder="Найти кампанию по номеру или названию..."></div>
+        <span id="campaign-count" class="muted small-text"></span>
+      </section>
+
+      <section class="global-setting" aria-label="Общие настройки Mindbox">
+        <div class="global-setting-copy">
+          <strong>Автоматически сохранять кампанию в Mindbox</strong>
+          <span class="muted small-text">Общая настройка для всех сотрудников. Если выключено — сохраняйте вручную.</span>
+          <span id="autosave-setting-status" class="tiny muted" aria-live="polite">Загрузка настройки…</span>
+        </div>
+        <label class="switch" for="mindbox-autosave-toggle">
+          <input id="mindbox-autosave-toggle" type="checkbox" disabled>
+          <span class="switch-slider"></span>
+        </label>
+      </section>
+
+      <section class="workspace">
+        <div class="campaign-panel">
+          <div class="panel-heading"><h2>Кампании</h2><span class="muted tiny">Выберите кампанию</span></div>
+          <div id="campaign-list" class="campaign-list"><div class="empty-state">Загрузка кампаний…</div></div>
+        </div>
+
+        <div class="content-panel">
+          <div id="empty-selection" class="empty-large">
+            <div class="empty-icon">▦</div><h2>Выберите кампанию</h2>
+            <p>Здесь появятся варианты Push и Email, настройки включения и готовый результат для Mindbox.</p>
+          </div>
+
+          <div id="campaign-detail" class="hidden">
+            <div class="campaign-header">
+              <div><p class="eyebrow" id="campaign-kicker">КАМПАНИЯ</p><h2 id="campaign-title">Кампания</h2><p id="campaign-description" class="muted"></p></div>
+              <div class="campaign-header-actions">
+                <label class="rotation-setting" for="campaign-rotation-toggle">
+                  <span><strong>Участвует в ротации</strong><small id="rotation-setting-status">Выключено</small></span>
+                  <span class="switch"><input id="campaign-rotation-toggle" type="checkbox"><span class="switch-slider"></span></span>
+                </label>
+                <button id="edit-campaign" class="secondary">Настройки</button>
+              </div>
+            </div>
+            <div class="tabs">
+              <button class="tab active" data-channel="push">♧ Push <span id="push-count" class="tab-count">0</span></button>
+              <button class="tab" data-channel="email">✉ Email <span id="email-count" class="tab-count">0</span></button>
+            </div>
+
+            <div id="push-view">
+              <div class="section-toolbar">
+                <div><h3>Варианты Push</h3><p class="muted small-text">Одна галочка управляет парой «заголовок + текст».</p></div>
+                <div class="inline-actions"><button id="add-push" class="secondary">＋ Добавить Push</button><button id="enable-all" class="text-button">Включить все</button><button id="disable-all" class="text-button">Выключить все</button></div>
+              </div>
+              <div class="theme-filter-row">
+                <label for="push-theme-filter">Фильтр по тематике</label>
+                <select id="push-theme-filter" class="theme-filter">
+                  <option value="">Все тематики</option>
+                  <option value="Зима">❄️ Зима</option>
+                  <option value="Новый год">🎄 Новый год</option>
+                  <option value="1 сентября">🎒 1 сентября</option>
+                  <option value="Чёрная пятница">🖤 Чёрная пятница</option>
+                  <option value="Весна">🌷 Весна</option>
+                  <option value="Лето">☀️ Лето</option>
+                  <option value="Осень">🍂 Осень</option>
+                  <option value="Гендерные">🎀 Гендерные</option>
+                  <option value="__none__">Без тематики</option>
+                </select>
+              </div>
+              <div id="push-list" class="items-list"></div>
+              <div class="generator">
+                <div class="generator-head"><div><p class="eyebrow">ГОТОВЫЙ РЕЗУЛЬТАТ</p><h3>Генерация для Mindbox</h3></div><div class="variant-nav"><button type="button" class="secondary" id="push-prev" aria-label="Предыдущий вариант">←</button><span id="active-count" class="pill">0 активно</span><button type="button" class="secondary" id="push-next" aria-label="Следующий вариант">→</button></div></div>
+                <div class="output-block"><div class="output-label">ЗАГОЛОВОК</div><pre id="push-title-output"></pre></div>
+                <div class="output-block"><div class="output-label">ТЕКСТ</div><pre id="push-body-output"></pre></div>
+                <div class="generator-actions">
+                  <button id="copy-push" class="primary">Копировать Push</button>
+                  <button id="send-mindbox" class="secondary" type="button">Передать результат в Mindbox</button>
+                  <span id="copy-status" class="muted tiny"></span>
+                </div>
+                <p id="mindbox-transfer-status" class="muted tiny" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <div id="email-view" class="hidden">
+              <section class="email-banners-panel">
+                <div class="email-banners-head">
+                  <div><strong>БАННЕРЫ КАМПАНИИ</strong><p class="muted small-text">Баннеры хранятся отдельно от Email. В HTML передаются только активные ссылки — Mindbox случайно выбирает одну из них.</p></div>
+                  <button id="add-email-banners" class="secondary" type="button">＋ Добавить баннер</button>
+                </div>
+                <div id="email-banners-list" class="email-banners-list">
+                  <p class="muted tiny">Загрузка баннеров…</p>
+                </div>
+              </section>
+              <div class="section-toolbar"><div><h3>Email-варианты</h3><p class="muted small-text">Для каждого варианта доступны тема, прехедер и заголовок письма. Баннеры добавляются отдельно выше.</p></div><button id="add-email" class="secondary">＋ Добавить Email</button></div>
+              <div class="theme-filter-row">
+                <label for="email-theme-filter">Фильтр по тематике</label>
+                <select id="email-theme-filter" class="theme-filter">
+                  <option value="">Все тематики</option>
+                  <option value="Зима">❄️ Зима</option>
+                  <option value="Новый год">🎄 Новый год</option>
+                  <option value="1 сентября">🎒 1 сентября</option>
+                  <option value="Чёрная пятница">🖤 Чёрная пятница</option>
+                  <option value="Весна">🌷 Весна</option>
+                  <option value="Лето">☀️ Лето</option>
+                  <option value="Осень">🍂 Осень</option>
+                  <option value="Гендерные">🎀 Гендерные</option>
+                  <option value="__none__">Без тематики</option>
+                </select>
+              </div>
+              <div id="email-list" class="items-list"></div>
+              <div class="generator">
+                <div class="generator-head"><div><p class="eyebrow">ГОТОВЫЙ РЕЗУЛЬТАТ</p><h3>Генерация для Mindbox</h3></div><div class="variant-nav"><button type="button" class="secondary" id="email-prev" aria-label="Предыдущий вариант">←</button><span id="email-active-count" class="pill">0 активно</span><button type="button" class="secondary" id="email-next" aria-label="Следующий вариант">→</button></div></div>
+                <div class="output-block"><div class="output-label">ТЕМА</div><pre id="email-subject-output"></pre></div>
+                <div class="output-block"><div class="output-label">ПРЕХЕДЕР</div><pre id="email-preheader-output"></pre></div>
+                <div class="output-block"><div class="output-label">ЗАГОЛОВОК ПИСЬМА</div><pre id="email-heading-output"></pre></div>
+                <div class="output-block"><div class="output-label">БАННЕР</div><pre id="email-banner-output"></pre></div>
+                <div class="generator-actions"><button id="copy-email" class="primary">Копировать Email</button><button id="send-email-mindbox" class="secondary" type="button">Передать результат в Mindbox</button><span id="email-copy-status" class="muted tiny"></span><span id="mindbox-email-transfer-status" class="muted tiny"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="campaign-dialog">
+    <form id="campaign-form" method="dialog" class="dialog-form">
+      <div class="dialog-head"><h2 id="campaign-dialog-title">Новая кампания</h2><button type="button" class="icon-button" data-close="campaign-dialog">×</button></div>
+      <input type="hidden" id="campaign-id">
+      <label>Номер кампании<input id="campaign-code" required placeholder="Например, 389"></label>
+      <label>Название<input id="campaign-name" placeholder="Одежда и обувь"></label>
+      <label>Описание / оффер<input id="campaign-offer" placeholder="Дополнительная скидка 10%"></label>
+      <label>Ссылка на кампанию Mindbox — iOS<input id="campaign-mindbox-url-ios" type="url" placeholder="https://detmirru.mindbox.ru/newmailings/mobile-push/..."><small class="muted">Адрес кампании Mobile Push для устройств iOS.</small></label>
+      <label>Ссылка на кампанию Mindbox — Android<input id="campaign-mindbox-url-android" type="url" placeholder="https://detmirru.mindbox.ru/newmailings/mobile-push/..."><small class="muted">Адрес кампании Mobile Push для устройств Android.</small></label>
+      <label>Ссылка на кампанию Mindbox — Email<input id="campaign-mindbox-url-email" type="url" placeholder="https://detmirru.mindbox.ru/newmailings/email/..."><small class="muted">Адрес кампании Email в Mindbox.</small></label>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close="campaign-dialog">Отмена</button><button class="primary" type="submit">Сохранить</button></div>
+      <p id="campaign-form-error" class="error"></p>
+    </form>
+  </dialog>
+
+  <dialog id="item-dialog">
+    <form id="item-form" method="dialog" class="dialog-form">
+      <div class="dialog-head"><h2 id="item-dialog-title">Редактировать вариант</h2><button type="button" class="icon-button" data-close="item-dialog">×</button></div>
+      <input type="hidden" id="item-id"><input type="hidden" id="item-channel">
+      <div id="push-fields">
+        <label>Заголовок<input id="item-title" required></label>
+        <label>Текст<textarea id="item-body" rows="4" required></textarea></label>
+      </div>
+      <div id="email-fields" class="hidden">
+        <label>Тема письма<input id="item-subject"></label>
+        <label>Прехедер<input id="item-preheader"></label>
+        <label>Заголовок письма<input id="item-heading"></label>
+        <label>Текст письма (необязательно)<textarea id="item-email-body" rows="4"></textarea></label>
+      </div>
+      <fieldset class="theme-fieldset">
+        <legend>Тематика <span class="muted">(необязательно)</span></legend>
+        <p class="theme-hint">Можно выбрать несколько вариантов или оставить всё пустым. Цвет карточки определяется первой выбранной тематикой.</p>
+        <div class="theme-options">
+          <label><input type="checkbox" name="item-theme" value="Зима"><span>❄️ Зима</span></label>
+          <label><input type="checkbox" name="item-theme" value="Новый год"><span>🎄 Новый год</span></label>
+          <label><input type="checkbox" name="item-theme" value="1 сентября"><span>🎒 1 сентября</span></label>
+          <label><input type="checkbox" name="item-theme" value="Чёрная пятница"><span>🖤 Чёрная пятница</span></label>
+          <label><input type="checkbox" name="item-theme" value="Весна"><span>🌷 Весна</span></label>
+          <label><input type="checkbox" name="item-theme" value="Лето"><span>☀️ Лето</span></label>
+          <label><input type="checkbox" name="item-theme" value="Осень"><span>🍂 Осень</span></label>
+          <label><input type="checkbox" name="item-theme" value="Гендерные"><span>🎀 Гендерные</span></label>
+        </div>
+      </fieldset>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close="item-dialog">Отмена</button><button class="primary" type="submit">Сохранить</button></div>
+      <p id="item-form-error" class="error"></p>
+    </form>
+  </dialog>
+
+  <dialog id="banners-dialog">
+    <form id="banners-form" method="dialog" class="dialog-form banners-dialog-form">
+      <div class="dialog-head"><h2>Добавить баннеры</h2><button type="button" class="icon-button" data-close="banners-dialog">×</button></div>
+      <p class="muted small-text">Добавьте ссылки на изображения. Изначально подготовлено 7 полей; для дополнительных ссылок нажмите «＋». Для каждого баннера можно выбрать тематику и активность.</p>
+      <div id="banner-input-rows" class="banner-input-rows"></div>
+      <button id="add-banner-input" class="text-button" type="button">＋ Добавить ещё одну ссылку</button>
+      <p id="banners-form-error" class="error"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close="banners-dialog">Отмена</button><button class="primary" type="submit">Сохранить баннеры</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="import-dialog">
+    <div class="dialog-form import-dialog-form">
+      <div class="dialog-head"><h2>Проверка импорта</h2><button type="button" class="icon-button" data-close="import-dialog">×</button></div>
+      <p id="import-summary" class="muted small-text"></p>
+      <div id="import-preview" class="import-preview"></div>
+      <p id="import-error" class="error"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close="import-dialog">Отмена</button><button id="confirm-import" class="primary" type="button">Подтвердить импорт</button></div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script type="module" src="app.js?v=20261203-3"></script>
+</body>
+</html>
