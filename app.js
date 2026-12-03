@@ -1,15 +1,18 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=20261203-3";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=20261203-4a";
 
 const $ = (id) => document.getElementById(id);
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const workspaces = { ru: "🇷🇺 Россия", kz: "🇰🇿 Казахстан", zoo: "🦖 Зоозавр", by: "🇧🇾 Беларусь" };
 let workspace = "ru";
+let allowedThemes = null;
+let themesReady = false;
 let campaigns = [];
 async function switchWorkspace(next) {
   if (!workspaces[next] || next === workspace) return;
   workspace = next;
+  allowedThemes = null; themesReady = false;
   selectedCampaign = null; items = []; emailBanners = []; campaigns = [];
   $("campaign-detail").classList.add("hidden");
   $("empty-selection").classList.remove("hidden");
@@ -238,6 +241,8 @@ async function loadCampaigns() {
   if (requested !== workspace) return;
   if (error) return toast("Ошибка загрузки кампаний: " + error.message);
   campaigns = data || [];
+  await loadThemeSettings(requested);
+  if (requested !== workspace) return;
   renderCampaigns();
 }
 
@@ -248,11 +253,12 @@ function renderCampaigns() {
   );
   $("campaign-count").textContent = `${filtered.length} из ${campaigns.length}`;
   $("campaign-list").innerHTML = filtered.length ? filtered.map(c => `
-    <button class="campaign-row ${selectedCampaign?.id === c.id ? "selected" : ""}" data-id="${c.id}">
+    <div class="campaign-list-entry"><input type="checkbox" class="campaign-check" data-campaign-check="${c.id}" ${c.rotation_enabled === true ? "checked" : ""} aria-label="Участие кампании ${escapeHtml(c.campaign_code)} в ротации"><button class="campaign-row ${selectedCampaign?.id === c.id ? "selected" : ""}" data-id="${c.id}">
       <span class="campaign-number">${escapeHtml(c.campaign_code)}</span>
       <span class="campaign-meta"><strong>${escapeHtml(c.name || "Без названия")}</strong><small>${escapeHtml(c.offer || "Без описания")}</small></span>
       <span class="chevron">›</span>
-    </button>`).join("") : `<div class="empty-state">Кампании не найдены</div>`;
+    </button></div>`).join("") : `<div class="empty-state">Кампании не найдены</div>`;
+  document.querySelectorAll("[data-campaign-check]").forEach(input => input.addEventListener("change", () => saveCampaignCheck(input)));
   document.querySelectorAll(".campaign-row").forEach(btn =>
     btn.addEventListener("click", () => selectCampaign(btn.dataset.id))
   );
@@ -308,7 +314,7 @@ async function loadEmailBanners() {
 
 function activeItems(channel) {
   return items
-    .filter(i => i.channel === channel && i.enabled)
+    .filter(i => i.channel === channel && i.enabled && themeAllowed(i))
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || String(a.created_at || "").localeCompare(String(b.created_at || "")));
 }
 
@@ -383,7 +389,7 @@ function renderItems() {
       <div class="item-copy">
         <div class="item-title-line"><span class="item-index">${index + 1}.</span><strong>${escapeHtml(item.title)}</strong></div>
         <p>${escapeHtml(item.body)}</p>
-        ${renderThemeTags(item.themes)}
+        ${renderThemeTags(item.themes)}${themeAllowed(item) ? "" : `<small class="muted">Исключён настройкой тематик</small>`}
         ${renderItemDates(item)}
       </div>
       <button class="edit-button" data-edit="${item.id}" aria-label="Редактировать" title="Редактировать">✎</button>
@@ -397,7 +403,7 @@ function renderItems() {
         <div class="item-title-line"><span class="item-index">${index + 1}.</span><strong>${escapeHtml(item.subject || "Без темы письма")}</strong></div>
         <p>${escapeHtml(item.preheader || "")}</p>
         <p class="muted">${escapeHtml(item.email_heading || "")}</p>
-        ${renderThemeTags(item.themes)}
+        ${renderThemeTags(item.themes)}${themeAllowed(item) ? "" : `<small class="muted">Исключён настройкой тематик</small>`}
         ${renderItemDates(item)}
       </div>
       <button class="edit-button" data-edit="${item.id}" aria-label="Редактировать" title="Редактировать">✎</button>
@@ -442,7 +448,7 @@ async function deleteItem(id) {
 
 function buildActiveBannerValue() {
   const urls = [...new Set(emailBanners
-    .filter(banner => banner.is_active)
+    .filter(banner => banner.is_active && themeAllowed(banner))
     .map(banner => String(banner.url || "").trim())
     .filter(Boolean))];
   if (!urls.length) return "";
@@ -801,7 +807,7 @@ function renderBannerGroup(banners, heading, emptyText) {
         </a>
         <div class="email-banner-info">
           <a href="${escapeHtml(banner.url)}" target="_blank" rel="noopener noreferrer" class="email-banner-url">${escapeHtml(banner.url)}</a>
-          ${bannerThemeSelect(banner)}
+          ${bannerThemeSelect(banner)}${themeAllowed(banner) ? "" : `<small class="muted">Исключён настройкой тематик</small>`}
         </div>
         <label class="banner-active-toggle"><input type="checkbox" data-banner-active="${banner.id}" ${banner.is_active ? "checked" : ""}> Активен</label>
         <button class="delete-button" data-delete-banner="${banner.id}" type="button" title="Удалить баннер" aria-label="Удалить баннер">🗑</button>
@@ -917,7 +923,7 @@ document.querySelectorAll("[data-close]").forEach(button =>
   button.addEventListener("click", () => $(button.dataset.close).close())
 );
 
-checkSession();
+
 
 // ==========================================
 // ПОЛНЫЙ ЭКСПОРТ И МАССОВЫЙ ИМПОРТ EXCEL
@@ -1201,3 +1207,47 @@ $("import-file")?.addEventListener("change", event => {
   event.target.value = "";
 });
 $("confirm-import")?.addEventListener("click", commitImport);
+
+const allThemeKeys = ["__none__", ...Object.keys(themeLabels)];
+function themeAllowed(item) {
+  if (!themesReady) return false;
+  if (allowedThemes === null) return true;
+  const keys = normalizeThemes(item.themes);
+  return (keys.length ? keys : ["__none__"]).some(k => allowedThemes.includes(k));
+}
+async function loadThemeSettings(space) {
+  const {data,error} = await supabase.from("app_settings").select("workspace_themes").eq("id",1).single();
+  if (space !== workspace) return;
+  themesReady = !error;
+  allowedThemes = Array.isArray(data?.workspace_themes?.[space]) ? data.workspace_themes[space] : null;
+  if(error) toast("Настройки тематик недоступны. Выполните SQL-миграцию.");
+}
+async function saveCampaignCheck(input) {
+  const id = input.dataset.campaignCheck, enabled = input.checked, space = workspace;
+  input.disabled = true;
+  const {data,error} = await supabase.from("campaigns").update({rotation_enabled:enabled}).eq("id",id).eq("workspace",space).select("*").single();
+  if(space !== workspace) return;
+  if(error) { input.checked = !enabled; input.disabled=false; return toast(error.message); }
+  campaigns = campaigns.map(c=>c.id===id?data:c);
+  if(selectedCampaign?.id===id) {selectedCampaign=data;renderRotationSetting();}
+  renderCampaigns();
+}
+let themeDialogSpace;
+function setThemeChecks(keys) { $("themes-options").querySelectorAll("input").forEach(i=>i.checked=keys.includes(i.value)); }
+$("themes-open").addEventListener("click",async()=>{
+  const space=workspace; await loadThemeSettings(space); if(space!==workspace)return;
+  if(!themesReady)return;
+  themeDialogSpace=space; $("themes-space").textContent=workspaces[space]; $("themes-error").textContent="";
+  $("themes-options").innerHTML=allThemeKeys.map(k=>`<label class="theme-option"><input type="checkbox" value="${escapeHtml(k)}">${escapeHtml(themeLabels[k]||"Без тематики (нейтральные)")}</label>`).join("");
+  const presets=[["Все",allThemeKeys],["Ни одной",[]],["Нейтральные",["__none__"]],... ["Зима","Весна","Лето","Осень","1 сентября"].map(k=>[k,["__none__",k]]),["Новый год",["__none__","Зима","Новый год"]]];
+  $("themes-presets").replaceChildren(...presets.map(([label,keys])=>{const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=label;b.onclick=()=>setThemeChecks(keys);return b;}));
+  setThemeChecks(allowedThemes??allThemeKeys); $("themes-dialog").showModal();
+});
+$("themes-save").addEventListener("click",async()=>{
+  const space=themeDialogSpace; const keys=[...$("themes-options").querySelectorAll("input:checked")].map(i=>i.value);
+  const button=$("themes-save");button.disabled=true;
+  try {const {error}=await supabase.rpc("crm_set_workspace_themes",{p_workspace:space,p_themes:keys});if(error)throw error;
+  if(workspace===space){allowedThemes=keys;themesReady=true;if(selectedCampaign)renderItems();} $("themes-dialog").close();toast("Тематики сохранены");
+  }catch(e){$("themes-error").textContent=e.message;}finally{button.disabled=false;}
+});
+checkSession();

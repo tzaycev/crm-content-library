@@ -106,3 +106,5 @@ input:focus,textarea:focus,select:focus{border-color:#7889db;box-shadow:0 0 0 3p
 @media(max-width:760px){.topbar{align-items:flex-start;flex-direction:column}.topbar-actions{width:100%}.topbar-actions button{flex:1}}
 
 .variant-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.variant-nav button{padding:6px 12px;font-size:15px}.variant-nav button:disabled{opacity:.45;cursor:default}
+
+.campaign-list-entry{display:flex;align-items:center;gap:5px}.campaign-list-entry .campaign-row{min-width:0;flex:1}.campaign-check{accent-color:#5263b8;flex:none}.theme-option{display:flex;align-items:center;gap:10px;padding:8px 0}.theme-option input{accent-color:#5263b8}#themes-presets{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
