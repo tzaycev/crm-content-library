@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=20261203-4a";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=20261203-4b";
 
 const $ = (id) => document.getElementById(id);
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -10,6 +10,7 @@ let allowedThemes = null;
 let themesReady = false;
 let campaigns = [];
 async function switchWorkspace(next) {
+  if (rotationBusy) return toast("Дождитесь окончания обновления");
   if (!workspaces[next] || next === workspace) return;
   workspace = next;
   allowedThemes = null; themesReady = false;
@@ -243,6 +244,7 @@ async function loadCampaigns() {
   campaigns = data || [];
   await loadThemeSettings(requested);
   if (requested !== workspace) return;
+  await loadRotationPreview();
   renderCampaigns();
 }
 
@@ -256,7 +258,7 @@ function renderCampaigns() {
     <div class="campaign-list-entry"><input type="checkbox" class="campaign-check" data-campaign-check="${c.id}" ${c.rotation_enabled === true ? "checked" : ""} aria-label="Участие кампании ${escapeHtml(c.campaign_code)} в ротации"><button class="campaign-row ${selectedCampaign?.id === c.id ? "selected" : ""}" data-id="${c.id}">
       <span class="campaign-number">${escapeHtml(c.campaign_code)}</span>
       <span class="campaign-meta"><strong>${escapeHtml(c.name || "Без названия")}</strong><small>${escapeHtml(c.offer || "Без описания")}</small></span>
-      <span class="chevron">›</span>
+      <span class="chevron">›</span><span class="rotation-preview">${escapeHtml(rotationPreview(c))}</span>
     </button></div>`).join("") : `<div class="empty-state">Кампании не найдены</div>`;
   document.querySelectorAll("[data-campaign-check]").forEach(input => input.addEventListener("change", () => saveCampaignCheck(input)));
   document.querySelectorAll(".campaign-row").forEach(btn =>
@@ -544,53 +546,7 @@ $("copy-push").addEventListener("click", () => copyText(
 // MINDbox: передача готового Push в iOS и Android
 // ==========================================
 
-$("send-mindbox").addEventListener("click", () => {
-  console.log("[Mindbox Helper] Нажата кнопка передачи.");
-
-  const title = $("push-title-output").textContent.trim();
-  const body = $("push-body-output").textContent.trim();
-
-  if (!title || !body || title.includes("Нет включённых вариантов") || body.includes("Нет включённых вариантов")) {
-    return toast("Сначала включите хотя бы один вариант Push.");
-  }
-
-  // Берём обе ссылки из настроек выбранной кампании.
-  const iosMindboxUrl = selectedCampaign?.mindbox_url_ios?.trim();
-  const androidMindboxUrl = selectedCampaign?.mindbox_url_android?.trim();
-
-  if (!iosMindboxUrl || !androidMindboxUrl) {
-    return toast("Заполните обе ссылки Mindbox (iOS и Android) в настройках этой кампании.");
-  }
-
-  // Открываем обе вкладки непосредственно по нажатию пользователя, чтобы браузер
-  // не считал их неожиданными всплывающими окнами.
-  const iosTab = window.open(iosMindboxUrl, "_blank");
-  const androidTab = window.open(androidMindboxUrl, "_blank");
-
-  if (!iosTab && !androidTab) {
-    return toast("Браузер заблокировал обе вкладки. Разрешите всплывающие окна для CRM.");
-  }
-
-  const transferData = {
-    source: "CRM_CONTENT_LIBRARY",
-    type: "MINDBox_PUSH_TRANSFER",
-    requestId: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-    title,
-    text: body
-  };
-
-  console.log("[Mindbox Helper] Отправляем данные в кампании iOS и Android:", transferData);
-  window.postMessage(transferData, window.location.origin);
-
-  $("mindbox-transfer-status").textContent =
-    "Открываем кампании iOS и Android. Передаём одинаковые заголовок и текст Push.";
-
-  if (!iosTab || !androidTab) {
-    toast("Одна из вкладок Mindbox заблокирована. Разрешите всплывающие окна и повторите передачу.");
-  } else {
-    toast("Открываем iOS и Android и передаём Push в обе кампании…");
-  }
-});
+$("send-mindbox").addEventListener("click",()=>runRotation("push"));
 
 $("copy-email").addEventListener("click", () => copyText(
   `Тема:\n${$("email-subject-output").textContent}\n\nПрехедер:\n${$("email-preheader-output").textContent}\n\nЗаголовок:\n${$("email-heading-output").textContent}\n\nБаннер:\n${$("email-banner-output").textContent}`,
@@ -601,51 +557,7 @@ $("copy-email").addEventListener("click", () => copyText(
 // MINDBOX EMAIL: передача темы, прехедера, заголовка и баннера
 // ==========================================
 
-$("send-email-mindbox").addEventListener("click", () => {
-  const subject = $("email-subject-output").textContent.trim();
-  const preheader = $("email-preheader-output").textContent.trim();
-  const heading = $("email-heading-output").textContent.trim();
-  const bannerUrl = $("email-banner-output").textContent.trim();
-
-  if ([subject, preheader, heading].some(value => !value || value.includes("Нет включённых вариантов"))) {
-    return toast("Сначала включите хотя бы один вариант Email.");
-  }
-  if (!bannerUrl || bannerUrl === "Нет активных баннеров") {
-    return toast("Добавьте и активируйте хотя бы один баннер в блоке «БАННЕРЫ».");
-  }
-
-  const emailMindboxUrl = selectedCampaign?.mindbox_url_email?.trim();
-  if (!emailMindboxUrl) {
-    return toast("Добавьте ссылку на кампанию Mindbox — Email в настройках этой кампании.");
-  }
-
-  let parsedUrl;
-  try { parsedUrl = new URL(emailMindboxUrl); }
-  catch { return toast("Проверьте ссылку Mindbox Email в настройках кампании."); }
-
-  if (parsedUrl.protocol !== "https:" || parsedUrl.hostname !== "detmirru.mindbox.ru" || !parsedUrl.pathname.startsWith("/newmailings/email/")) {
-    return toast("Укажите полную ссылку на кампанию Email в Mindbox.");
-  }
-
-  const mindboxTab = window.open(emailMindboxUrl, "_blank");
-  if (!mindboxTab) return toast("Браузер заблокировал новую вкладку. Разрешите всплывающие окна для CRM.");
-
-  const transferData = {
-    source: "CRM_CONTENT_LIBRARY",
-    type: "MINDBOX_EMAIL_TRANSFER",
-    requestId: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-    autoSave: mindboxAutoSaveEnabled,
-    subject,
-    preheader,
-    heading,
-    bannerUrl
-  };
-
-  console.log("[Mindbox Email Helper] Отправляем данные:", transferData);
-  window.postMessage(transferData, window.location.origin);
-  $("mindbox-email-transfer-status").textContent = "Кампания Email открывается. Передаём тему, прехедер, заголовок и список активных баннеров.";
-  toast("Открываем Mindbox Email и передаём данные…");
-});
+$("send-email-mindbox").addEventListener("click",()=>runRotation("email"));
 
 $("campaign-rotation-toggle").addEventListener("change", (event) => toggleCampaignRotation(event.target.checked));
 
@@ -1251,3 +1163,19 @@ $("themes-save").addEventListener("click",async()=>{
   }catch(e){$("themes-error").textContent=e.message;}finally{button.disabled=false;}
 });
 checkSession();
+
+// 4b: confirmed per-destination rotation, independent of seasonal list positions.
+var rotationBusy=false;
+var previewItems=[];
+var reportRows=[];
+async function loadRotationPreview(){const ids=campaigns.map(c=>c.id);if(!ids.length){previewItems=[];return;}const {data,error}=await supabase.from('content_items').select('*').in('campaign_id',ids).order('sort_order');previewItems=error?[]:data||[];}
+function orderedVariants(c,ch,source=previewItems){return source.filter(i=>i.campaign_id===c.id&&i.channel===ch).sort((a,b)=>(a.sort_order??0)-(b.sort_order??0)||String(a.id).localeCompare(String(b.id)));}
+function nextVariant(c,ch,source=previewItems){const all=orderedVariants(c,ch,source),eligible=all.filter(i=>i.enabled&&themeAllowed(i));const state=c.rotation_state||{};const last=ch==='push'?(state.ios?.itemId===state.android?.itemId?state.ios?.itemId:null):state.email?.itemId;const partial=ch==='push'&&state.ios?.itemId!==state.android?.itemId; if(partial){const pending=eligible.find(i=>i.id===(state.pendingPush||state.ios?.itemId||state.android?.itemId));if(pending)return pending;}const idx=all.findIndex(i=>i.id===last);return eligible.find(i=>all.indexOf(i)>idx)||eligible[0];}
+function rotationPreview(c){const st=c.rotation_state||{};const num=(ch,id)=>orderedVariants(c,ch).find(i=>i.id===id)?.sort_order??'—';return `Push iOS ${num('push',st.ios?.itemId)} / Android ${num('push',st.android?.itemId)} → ${nextVariant(c,'push')?.sort_order??'—'} · Email ${num('email',st.email?.itemId)} → ${nextVariant(c,'email')?.sort_order??'—'}`;}
+function showReport(){ $('batch-results').replaceChildren(...reportRows.map(r=>{const el=document.createElement('div');el.className='batch-result';el.textContent=`${r.campaign} · ${r.channel} · ${r.status}${r.error?' — '+r.error:''}`;return el;}));}
+function transferOne(tab,url,payload){return new Promise(resolve=>{let done=false;const finish=r=>{if(done)return;done=true;clearTimeout(timer);window.removeEventListener('message',listener);resolve(r);};const listener=e=>{if(e.source===window&&e.origin===location.origin&&e.data?.source==='CRM_ROTATION_RESULT'&&e.data.result?.id===payload.requestId)finish(e.data.result);};window.addEventListener('message',listener);const timer=setTimeout(()=>finish({ok:false,error:'Нет подтверждения Mindbox; проверьте вручную'}),120000);try{tab.location.href=url;window.postMessage({...payload,targetUrl:url,source:'CRM_CONTENT_LIBRARY'},location.origin);}catch(e){finish({ok:false,error:e.message});}});}
+function validTarget(url,ch){try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='detmirru.mindbox.ru'&&u.pathname.startsWith('/newmailings/'+(ch==='email'?'email':'mobile-push')+'/');}catch{return false;}}
+async function runRotation(manual=null){if(rotationBusy)return;if(!themesReady)return toast('Настройки тематик не загружены');if(!manual&&!confirm('Обновить участвующие кампании: '+workspaces[workspace]+'?'))return;const tab=window.open('about:blank','crmRotationWorker');if(!tab)return toast('Разрешите всплывающие окна');rotationBusy=true;const space=workspace,runId=crypto.randomUUID();reportRows=[];$('batch-close').disabled=true;$('batch-download').disabled=true;$('batch-dialog').showModal();$('batch-status').textContent='Подготовка…';let started=false;try{const {error:insertError}=await supabase.from('crm_rotation_runs').insert({id:runId,workspace:space});if(insertError)throw insertError;started=true;const {data:cs,error:ce}=await supabase.from('campaigns').select('*').eq('workspace',space);if(ce)throw ce;for(const c of cs){if(manual&&c.id!==selectedCampaign?.id)continue;if(!manual&&!c.rotation_enabled){reportRows.push({campaign:c.campaign_code,channel:'Все',status:'Пропущено',error:'Кампания отключена'});continue;}const {data:ci,error:ie}=await supabase.from('content_items').select('*').eq('campaign_id',c.id);if(ie)throw ie;const {data:bs,error:be}=await supabase.from('email_banners').select('*').eq('campaign_id',c.id);if(be)throw be;const state={...c.rotation_state};for(const ch of manual?[manual]:['push','email']){const item=manual?getCurrentRotationItem(ch):nextVariant(c,ch,ci);const urls=ch==='push'?[['ios',c.mindbox_url_ios],['android',c.mindbox_url_android]]:[['email',c.mindbox_url_email]];const banners=[...new Set(bs.filter(b=>b.is_active&&themeAllowed(b)).map(b=>b.url).filter(Boolean))];for(const [dest,url] of urls){const row={campaign:c.campaign_code,channel:dest,variant:item?.sort_order??'',status:'Пропущено',error:''};if(!item||!validTarget(url,ch)||(ch==='email'&&!banners.length)){row.error='Нет подходящего контента, баннера или корректной ссылки';}else if(!manual&&ch==='push'&&state.pendingPush===item.id&&state[dest]?.itemId===item.id){row.error='Уже сохранено при предыдущей попытке';}else{ $('batch-status').textContent=`${c.campaign_code} · ${dest}`;const payload=ch==='push'?{type:'MINDBox_PUSH_TRANSFER',title:item.title,text:item.body}:{type:'MINDBOX_EMAIL_TRANSFER',subject:item.subject,preheader:item.preheader,heading:item.email_heading,bannerUrl:banners.length===1?banners[0]:'${ChooseRandomText('+banners.map(u=>JSON.stringify(u)).join(',')+')}'};const r=await transferOne(tab,url,{...payload,requestId:crypto.randomUUID(),autoSave:true});Object.assign(row,{status:r.ok?'Сохранено':'Ошибка / не подтверждено',error:r.error||'',before:r.before||{},after:r.after||{}});if(r.ok){state[dest]={itemId:item.id,at:new Date().toISOString()};if(ch==='push')state.pendingPush=state.ios?.itemId===state.android?.itemId?null:item.id;const {error}=await supabase.from('campaigns').update({rotation_state:state}).eq('id',c.id).eq('workspace',space);if(error){row.error='Mindbox сохранён, но состояние CRM не записано: '+error.message;row.status='Частичный успех';}}}reportRows.push(row);showReport();const {error:re}=await supabase.from('crm_rotation_runs').update({results:reportRows}).eq('id',runId);if(re)throw re;}}} $('batch-status').textContent='Обновление завершено';}catch(e){$('batch-status').textContent='Остановлено: '+e.message;}finally{if(started)await supabase.from('crm_rotation_runs').update({results:reportRows}).eq('id',runId);rotationBusy=false;$('batch-close').disabled=false;$('batch-download').disabled=false;showReport();await loadCampaigns();if(selectedCampaign)await selectCampaign(selectedCampaign.id);}}
+$('batch-start').onclick=()=>runRotation();$('batch-close').onclick=()=> $('batch-dialog').close();$('batch-dialog').addEventListener('cancel',e=>{if(rotationBusy)e.preventDefault();});
+$('batch-download').onclick=()=>{const wb=XLSX.utils.book_new();const rows=reportRows.map(({before,after,...r})=>r);XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Результат');for(const ch of ['Push','Email']){const data=reportRows.filter(r=>ch==='Email'?r.channel==='email':['ios','android'].includes(r.channel)).flatMap(r=>Object.keys({...r.before,...r.after}).map(k=>({'Кампания':r.campaign,'Канал':r.channel,'Поле':k,'Было':r.before?.[k]??'','Запланировано / стало':r.after?.[k]??'','Статус':r.status})));XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),ch);}XLSX.writeFile(wb,'CRM_rotation_'+new Date().toISOString().slice(0,10)+'.xlsx');};
+$('batch-history').onclick=async()=>{if(rotationBusy)return;const {data,error}=await supabase.from('crm_rotation_runs').select('*').eq('workspace',workspace).order('created_at',{ascending:false}).limit(30);if(error)return toast(error.message);if(!data.length)return toast('История пуста');const choice=prompt(data.map((r,i)=>`${i+1}. ${new Date(r.created_at).toLocaleString()} — ${r.results.length} результатов`).join('\n'),'1');if(choice===null)return;const run=data[Number(choice)-1];if(!run)return;reportRows=run.results;$('batch-status').textContent=new Date(run.created_at).toLocaleString();showReport();$('batch-dialog').showModal();};
