@@ -30,8 +30,6 @@ let items = [];
 let emailBanners = [];
 let activeChannel = "push";
 let currentUser = null;
-let mindboxAutoSaveEnabled = false;
-let autoSavePollTimer = null;
 
 const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, c => ({
   "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
@@ -127,8 +125,8 @@ async function checkSession() {
   if (session?.user) {
     setLoggedIn(session.user);
     await loadCampaigns();
-    await loadMindboxAutoSaveSetting();
-    startAutoSaveSettingSync();
+
+
   }
 }
 
@@ -145,96 +143,14 @@ $("login-form").addEventListener("submit", async (e) => {
   }
   setLoggedIn(data.user);
   await loadCampaigns();
-  await loadMindboxAutoSaveSetting();
-  startAutoSaveSettingSync();
+
+
 });
 
 $("logout").addEventListener("click", async () => {
   await supabase.auth.signOut();
   location.reload();
 });
-
-const AUTO_SAVE_SETTING_ID = 1;
-
-async function loadMindboxAutoSaveSetting() {
-  const toggle = $("mindbox-autosave-toggle");
-  const status = $("autosave-setting-status");
-  if (!toggle || !status) return;
-
-  const { data, error } = await supabase
-    .from("app_settings")
-    .select("mindbox_email_auto_save")
-    .eq("id", AUTO_SAVE_SETTING_ID)
-    .maybeSingle();
-
-  if (error) {
-    toggle.disabled = true;
-    status.textContent = "Не удалось загрузить общую настройку. Выполните SQL-миграцию.";
-    console.error("[CRM] Ошибка загрузки настройки автосохранения:", error);
-    return;
-  }
-
-  mindboxAutoSaveEnabled = data?.mindbox_email_auto_save === true;
-  toggle.checked = mindboxAutoSaveEnabled;
-  toggle.disabled = false;
-  status.textContent = mindboxAutoSaveEnabled
-    ? "Включено для всей команды"
-    : "Выключено для всей команды";
-}
-
-async function saveMindboxAutoSaveSetting(enabled) {
-  const toggle = $("mindbox-autosave-toggle");
-  const status = $("autosave-setting-status");
-  toggle.disabled = true;
-  status.textContent = "Сохраняем общую настройку…";
-
-  const { error } = await supabase.from("app_settings").upsert({
-    id: AUTO_SAVE_SETTING_ID,
-    mindbox_email_auto_save: enabled,
-    updated_at: new Date().toISOString(),
-    updated_by: currentUser?.id || null
-  }, { onConflict: "id" });
-
-  if (error) {
-    toggle.checked = mindboxAutoSaveEnabled;
-    toggle.disabled = false;
-    status.textContent = "Не удалось сохранить. Проверьте права доступа.";
-    console.error("[CRM] Ошибка сохранения настройки автосохранения:", error);
-    toast("Не удалось изменить общую настройку автосохранения.");
-    return;
-  }
-
-  mindboxAutoSaveEnabled = enabled;
-  toggle.disabled = false;
-  status.textContent = enabled ? "Включено для всей команды" : "Выключено для всей команды";
-  toast(enabled ? "Автосохранение включено для всей команды" : "Автосохранение выключено для всей команды");
-}
-
-$("mindbox-autosave-toggle")?.addEventListener("change", (event) => {
-  saveMindboxAutoSaveSetting(event.target.checked);
-});
-
-function startAutoSaveSettingSync() {
-  if (autoSavePollTimer) clearInterval(autoSavePollTimer);
-  // Обновляем общую настройку, если её изменил другой сотрудник.
-  autoSavePollTimer = setInterval(async () => {
-    if (!currentUser || $("mindbox-autosave-toggle")?.disabled) return;
-    const { data, error } = await supabase
-      .from("app_settings")
-      .select("mindbox_email_auto_save")
-      .eq("id", AUTO_SAVE_SETTING_ID)
-      .maybeSingle();
-    if (error || !data) return;
-    const latest = data.mindbox_email_auto_save === true;
-    if (latest !== mindboxAutoSaveEnabled) {
-      mindboxAutoSaveEnabled = latest;
-      $("mindbox-autosave-toggle").checked = latest;
-      $("autosave-setting-status").textContent = latest
-        ? "Включено для всей команды"
-        : "Выключено для всей команды";
-    }
-  }, 10000);
-}
 
 async function loadCampaigns() {
   const requested = workspace;
@@ -507,17 +423,6 @@ function renderGenerators() {
   $("email-banner-output").textContent = bannerValue || "Нет активных баннеров";
 }
 
-$("enable-all").addEventListener("click", () => setAllPushes(true));
-$("disable-all").addEventListener("click", () => setAllPushes(false));
-
-async function setAllPushes(enabled) {
-  const ids = items.filter(i => i.channel === "push").map(i => i.id);
-  if (!ids.length) return;
-  const { error } = await supabase.from("content_items").update({ enabled }).in("id", ids);
-  if (error) return toast("Не удалось обновить варианты: " + error.message);
-  items.forEach(i => { if (i.channel === "push") i.enabled = enabled; });
-  renderItems();
-}
 
 document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => {
   activeChannel = tab.dataset.channel;
@@ -1060,7 +965,11 @@ async function commitImport() {
     const campaignIds = {};
     for (const c of pendingImport.campaigns) {
       const payload = { ...c };
-      const { data, error } = await supabase.from("campaigns").upsert(payload, { onConflict: "workspace,campaign_code" }).select().single();
+      const { data: existing, error: lookupError } = await supabase.from("campaigns").select("id").eq("workspace", c.workspace).eq("campaign_code", c.campaign_code).maybeSingle();
+      if (lookupError) { errors.push(`Кампания ${c.campaign_code}: ${lookupError.message}`); continue; }
+      const { data, error } = existing
+        ? await supabase.from("campaigns").update(payload).eq("id", existing.id).select().single()
+        : await supabase.from("campaigns").insert({ rotation_enabled: true, ...payload }).select().single();
       if (error) { errors.push(`Кампания ${c.campaign_code}: ${error.message}`); continue; }
       campaignIds[JSON.stringify([c.workspace,c.campaign_code])] = data.id;
       campaignCount++;
