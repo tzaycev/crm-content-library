@@ -1124,7 +1124,7 @@ $("confirm-import")?.addEventListener("click", commitImport);
 const allThemeKeys = ["__none__", ...Object.keys(themeLabels)];
 function themeAllowed(item) {
   if (!themesReady) return false;
-  if (allowedThemes === null) return true;
+  if (allowedThemes === null || allThemeKeys.every(k => allowedThemes.includes(k))) return true;
   const keys = normalizeThemes(item.themes);
   return (keys.length ? keys : ["__none__"]).some(k => allowedThemes.includes(k));
 }
@@ -1146,22 +1146,37 @@ async function saveCampaignCheck(input) {
   renderCampaigns();
 }
 let themeDialogSpace;
+let resetAllThemeActivity = false;
 function setThemeChecks(keys) { $("themes-options").querySelectorAll("input").forEach(i=>i.checked=keys.includes(i.value)); }
 $("themes-open").addEventListener("click",async()=>{
   const space=workspace; await loadThemeSettings(space); if(space!==workspace)return;
   if(!themesReady)return;
-  themeDialogSpace=space; $("themes-space").textContent=workspaces[space]; $("themes-error").textContent="";
+  resetAllThemeActivity=false; themeDialogSpace=space; $("themes-space").textContent=workspaces[space]; $("themes-error").textContent="";
   $("themes-options").innerHTML=allThemeKeys.map(k=>`<label class="theme-option"><input type="checkbox" value="${escapeHtml(k)}">${escapeHtml(themeLabels[k]||"Без тематики (нейтральные)")}</label>`).join("");
   const presets=[["Все",allThemeKeys],["Ни одной",[]],["Нейтральные",["__none__"]],... ["Зима","Весна","Лето","Осень","1 сентября"].map(k=>[k,["__none__",k]]),["Новый год",["__none__","Зима","Новый год"]]];
-  $("themes-presets").replaceChildren(...presets.map(([label,keys])=>{const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=label;b.onclick=()=>setThemeChecks(keys);return b;}));
+  $("themes-presets").replaceChildren(...presets.map(([label,keys])=>{const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=label;b.onclick=()=>{resetAllThemeActivity=label==="Все";setThemeChecks(keys);};return b;}));
+  $("themes-options").onchange=()=>{resetAllThemeActivity=false;};
   setThemeChecks(allowedThemes??allThemeKeys); $("themes-dialog").showModal();
 });
 $("themes-save").addEventListener("click",async()=>{
   const space=themeDialogSpace; const keys=[...$("themes-options").querySelectorAll("input:checked")].map(i=>i.value);
+  const resetAll=resetAllThemeActivity && allThemeKeys.every(k=>keys.includes(k));
+  if(resetAll && !confirm("Включить весь контент выбранного пространства, включая ранее отключённые вручную Push, Email и баннеры?")) return;
   const button=$("themes-save");button.disabled=true;
   try {const {error}=await supabase.rpc("crm_set_workspace_themes",{p_workspace:space,p_themes:keys});if(error)throw error;
-  if(workspace===space){allowedThemes=keys;themesReady=true;if(selectedCampaign)renderItems();} $("themes-dialog").close();toast("Тематики сохранены");
-  }catch(e){$("themes-error").textContent=e.message;}finally{button.disabled=false;}
+  if(workspace===space){allowedThemes=keys;themesReady=true;}
+  if(resetAll){
+    const {data:cs,error:ce}=await supabase.from("campaigns").select("id").eq("workspace",space);
+    if(ce)throw ce;
+    for(const c of cs||[]){
+      const {error:ie}=await supabase.from("content_items").update({enabled:true}).eq("campaign_id",c.id).eq("enabled",false);
+      if(ie)throw ie;
+      const {error:be}=await supabase.from("email_banners").update({is_active:true}).eq("campaign_id",c.id).eq("is_active",false);
+      if(be)throw be;
+    }
+  }
+  if(workspace===space){if(selectedCampaign)await loadItems();renderCampaigns();} $("themes-dialog").close();toast("Тематики сохранены");
+  }catch(e){$("themes-error").textContent="Не удалось завершить настройку; часть изменений могла сохраниться: "+e.message;if(workspace===space&&selectedCampaign)await loadItems();}finally{button.disabled=false;}
 });
 checkSession();
 
