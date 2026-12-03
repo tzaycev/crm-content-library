@@ -122,3 +122,6 @@ input:focus,textarea:focus,select:focus{border-color:#7889db;box-shadow:0 0 0 3p
 
 /* Campaign activity */
 .campaign-list-entry .campaign-row{flex-wrap:nowrap}.campaign-activity{font-size:10px;font-weight:600;display:flex;align-items:center;gap:5px}.campaign-activity::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}.campaign-activity.is-active{color:#16805a}.campaign-activity.is-inactive{color:#b64242}
+
+/* 4f: temporary batch selection */
+.batch-selection-tools{display:grid;gap:8px;margin:0 0 10px}.batch-selection-tools select{width:100%;min-width:0}.batch-selection-line{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;color:#59627b}.batch-selection-line label{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0}.campaign-batch-check,#batch-select-all{width:16px!important;height:16px!important;min-width:16px;padding:0!important;margin:0;flex:0 0 16px;accent-color:#5263b8}.campaign-batch-check:disabled{opacity:.45}#batch-start:disabled{opacity:.45;cursor:not-allowed}
