@@ -386,8 +386,8 @@ function renderItems() {
   $("email-count").textContent = allEmails.length;
 
   $("push-list").innerHTML = pushes.length ? pushes.map((item, index) => `
-    <article class="content-item ${item.enabled ? "" : "disabled-item"} ${getItemThemeClass(item.themes)}">
-      <label class="toggle-wrap"><input type="checkbox" class="item-toggle" data-id="${item.id}" ${item.enabled ? "checked" : ""}><span class="custom-check"></span></label>
+    <article class="content-item ${item.enabled && themeAllowed(item) ? "" : "disabled-item"} ${getItemThemeClass(item.themes)}">
+      <label class="toggle-wrap"><input type="checkbox" class="item-toggle" data-id="${item.id}" ${item.enabled && themeAllowed(item) ? "checked" : ""} ${themeAllowed(item) ? "" : 'disabled title="Отключено настройкой тематик"'}><span class="custom-check"></span></label>
       <div class="item-copy">
         <div class="item-title-line"><span class="item-index">${index + 1}.</span><strong>${escapeHtml(item.title)}</strong></div>
         <p>${escapeHtml(item.body)}</p>
@@ -399,8 +399,8 @@ function renderItems() {
     </article>`).join("") : `<div class="empty-state">${allPushes.length ? "Нет Push-вариантов с такой тематикой." : "Пока нет Push-вариантов. Добавьте первый."}</div>`;
 
   $("email-list").innerHTML = emails.length ? emails.map((item, index) => `
-    <article class="content-item ${item.enabled ? "" : "disabled-item"} ${getItemThemeClass(item.themes)}">
-      <label class="toggle-wrap"><input type="checkbox" class="item-toggle" data-id="${item.id}" ${item.enabled ? "checked" : ""}><span class="custom-check"></span></label>
+    <article class="content-item ${item.enabled && themeAllowed(item) ? "" : "disabled-item"} ${getItemThemeClass(item.themes)}">
+      <label class="toggle-wrap"><input type="checkbox" class="item-toggle" data-id="${item.id}" ${item.enabled && themeAllowed(item) ? "checked" : ""} ${themeAllowed(item) ? "" : 'disabled title="Отключено настройкой тематик"'}><span class="custom-check"></span></label>
       <div class="item-copy">
         <div class="item-title-line"><span class="item-index">${index + 1}.</span><strong>${escapeHtml(item.subject || "Без темы письма")}</strong></div>
         <p>${escapeHtml(item.preheader || "")}</p>
@@ -713,7 +713,7 @@ function renderBannerGroup(banners, heading, emptyText) {
   return `<section class="banner-group">
     <div class="banner-group-head"><strong>${heading}</strong><span class="muted tiny">${banners.length}</span></div>
     <div class="email-banners-list">${banners.map(banner => `
-      <article class="email-banner-row ${getItemThemeClass(banner.themes)} ${banner.is_active ? "" : "disabled-item"}">
+      <article class="email-banner-row ${getItemThemeClass(banner.themes)} ${banner.is_active && themeAllowed(banner) ? "" : "disabled-item"}">
         <a class="email-banner-thumb" href="${escapeHtml(banner.url)}" target="_blank" rel="noopener noreferrer" title="Открыть баннер">
           <img src="${escapeHtml(banner.url)}" alt="Превью баннера" loading="lazy">
         </a>
@@ -721,7 +721,7 @@ function renderBannerGroup(banners, heading, emptyText) {
           <a href="${escapeHtml(banner.url)}" target="_blank" rel="noopener noreferrer" class="email-banner-url">${escapeHtml(banner.url)}</a>
           ${bannerThemeSelect(banner)}${themeAllowed(banner) ? "" : `<small class="muted">Исключён настройкой тематик</small>`}
         </div>
-        <label class="banner-active-toggle"><input type="checkbox" data-banner-active="${banner.id}" ${banner.is_active ? "checked" : ""}> Активен</label>
+        <label class="banner-active-toggle"><input type="checkbox" data-banner-active="${banner.id}" ${banner.is_active && themeAllowed(banner) ? "checked" : ""} ${themeAllowed(banner) ? "" : 'disabled title="Отключено настройкой тематик"'}> Активен</label>
         <button class="delete-button" data-delete-banner="${banner.id}" type="button" title="Удалить баннер" aria-label="Удалить баннер">🗑</button>
       </article>`).join("")}
     </div>
@@ -731,8 +731,8 @@ function renderBannerGroup(banners, heading, emptyText) {
 function renderEmailBanners() {
   const container = $("email-banners-list");
   if (!container) return;
-  const active = emailBanners.filter(banner => banner.is_active);
-  const inactive = emailBanners.filter(banner => !banner.is_active);
+  const active = emailBanners.filter(banner => banner.is_active && themeAllowed(banner));
+  const inactive = emailBanners.filter(banner => !banner.is_active || !themeAllowed(banner));
   container.innerHTML =
     renderBannerGroup(active, "АКТИВНЫЕ БАННЕРЫ", "Пока нет активных баннеров.") +
     renderBannerGroup(inactive, "НЕАКТИВНЫЕ БАННЕРЫ", "Неактивных баннеров пока нет.");
@@ -745,6 +745,7 @@ function renderEmailBanners() {
     const banner = emailBanners.find(item => item.id === select.dataset.bannerTheme);
     if (banner) banner.themes = themes;
     renderEmailBanners();
+    renderGenerators();
     toast("Тематика баннера сохранена.");
   }));
 
