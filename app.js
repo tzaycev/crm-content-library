@@ -255,12 +255,11 @@ function renderCampaigns() {
   );
   $("campaign-count").textContent = `${filtered.length} из ${campaigns.length}`;
   $("campaign-list").innerHTML = filtered.length ? filtered.map(c => `
-    <div class="campaign-list-entry"><input type="checkbox" class="campaign-check" data-campaign-check="${c.id}" ${c.rotation_enabled === true ? "checked" : ""} aria-label="Участие кампании ${escapeHtml(c.campaign_code)} в ротации"><button class="campaign-row ${selectedCampaign?.id === c.id ? "selected" : ""}" data-id="${c.id}">
+    <div class="campaign-list-entry"><button class="campaign-row ${selectedCampaign?.id === c.id ? "selected" : ""}" data-id="${c.id}">
       <span class="campaign-number">${escapeHtml(c.campaign_code)}</span>
-      <span class="campaign-meta"><strong>${escapeHtml(c.name || "Без названия")}</strong><small>${escapeHtml(c.offer || "Без описания")}</small></span>
-      <span class="chevron">›</span><span class="rotation-preview">${escapeHtml(rotationPreview(c))}</span>
+      <span class="campaign-meta"><strong>${escapeHtml(c.name || "Без названия")}</strong><small>${escapeHtml(c.offer || "Без описания")}</small><span class="campaign-activity ${c.rotation_enabled === true ? "is-active" : "is-inactive"}">${c.rotation_enabled === true ? "Активна" : "Неактивна"}</span></span>
+      <span class="chevron">›</span>
     </button></div>`).join("") : `<div class="empty-state">Кампании не найдены</div>`;
-  document.querySelectorAll("[data-campaign-check]").forEach(input => input.addEventListener("change", () => saveCampaignCheck(input)));
   document.querySelectorAll(".campaign-row").forEach(btn =>
     btn.addEventListener("click", () => selectCampaign(btn.dataset.id))
   );
@@ -344,10 +343,11 @@ function renderRotationSetting() {
 
 async function toggleCampaignRotation(enabled) {
   if (!selectedCampaign) return;
+  const campaignId = selectedCampaign.id, space = workspace;
   $("campaign-rotation-toggle").disabled = true;
   const { data, error } = await supabase.from("campaigns")
     .update({ rotation_enabled: enabled })
-    .eq("id", selectedCampaign.id)
+    .eq("id", campaignId).eq("workspace", space)
     .select("*")
     .single();
   $("campaign-rotation-toggle").disabled = false;
@@ -356,9 +356,9 @@ async function toggleCampaignRotation(enabled) {
     toast("Не удалось сохранить участие в ротации. Проверьте, что SQL-миграция выполнена: " + error.message);
     return;
   }
-  selectedCampaign = data;
+  if (workspace !== space) return;
   campaigns = campaigns.map(c => c.id === data.id ? data : c);
-  renderRotationSetting();
+  if (selectedCampaign?.id === data.id) { selectedCampaign = data; renderRotationSetting(); }
   renderCampaigns();
   toast(enabled ? "Кампания добавлена в ротацию" : "Кампания исключена из ротации");
 }
@@ -593,7 +593,7 @@ $("campaign-form").addEventListener("submit", async (e) => {
 
   const query = id
     ? supabase.from("campaigns").update(payload).eq("id", id).select().single()
-    : supabase.from("campaigns").insert(payload).select().single();
+    : supabase.from("campaigns").insert({ ...payload, rotation_enabled: true }).select().single();
 
   const { data, error } = await query;
 
@@ -1135,16 +1135,6 @@ async function loadThemeSettings(space) {
   allowedThemes = Array.isArray(data?.workspace_themes?.[space]) ? data.workspace_themes[space] : null;
   if(error) toast("Настройки тематик недоступны. Выполните SQL-миграцию.");
 }
-async function saveCampaignCheck(input) {
-  const id = input.dataset.campaignCheck, enabled = input.checked, space = workspace;
-  input.disabled = true;
-  const {data,error} = await supabase.from("campaigns").update({rotation_enabled:enabled}).eq("id",id).eq("workspace",space).select("*").single();
-  if(space !== workspace) return;
-  if(error) { input.checked = !enabled; input.disabled=false; return toast(error.message); }
-  campaigns = campaigns.map(c=>c.id===id?data:c);
-  if(selectedCampaign?.id===id) {selectedCampaign=data;renderRotationSetting();}
-  renderCampaigns();
-}
 let themeDialogSpace;
 let resetAllThemeActivity = false;
 function setThemeChecks(keys) { $("themes-options").querySelectorAll("input").forEach(i=>i.checked=keys.includes(i.value)); }
@@ -1194,4 +1184,3 @@ function validTarget(url,ch){try{const u=new URL(url);return u.protocol==='https
 async function runRotation(manual=null){if(rotationBusy)return;if(!themesReady)return toast('Настройки тематик не загружены');if(!manual&&!confirm('Обновить участвующие кампании: '+workspaces[workspace]+'?'))return;const tab=window.open('about:blank','crmRotationWorker');if(!tab)return toast('Разрешите всплывающие окна');rotationBusy=true;const space=workspace,runId=crypto.randomUUID();reportRows=[];$('batch-close').disabled=true;$('batch-download').disabled=true;$('batch-dialog').showModal();$('batch-status').textContent='Подготовка…';let started=false;try{const {error:insertError}=await supabase.from('crm_rotation_runs').insert({id:runId,workspace:space});if(insertError)throw insertError;started=true;const {data:cs,error:ce}=await supabase.from('campaigns').select('*').eq('workspace',space);if(ce)throw ce;for(const c of cs){if(manual&&c.id!==selectedCampaign?.id)continue;if(!manual&&!c.rotation_enabled){reportRows.push({campaign:c.campaign_code,channel:'Все',status:'Пропущено',error:'Кампания отключена'});continue;}const {data:ci,error:ie}=await supabase.from('content_items').select('*').eq('campaign_id',c.id);if(ie)throw ie;const {data:bs,error:be}=await supabase.from('email_banners').select('*').eq('campaign_id',c.id);if(be)throw be;const state={...c.rotation_state};for(const ch of manual?[manual]:['push','email']){const item=manual?getCurrentRotationItem(ch):nextVariant(c,ch,ci);const urls=ch==='push'?[['ios',c.mindbox_url_ios],['android',c.mindbox_url_android]]:[['email',c.mindbox_url_email]];const banners=[...new Set(bs.filter(b=>b.is_active&&themeAllowed(b)).map(b=>b.url).filter(Boolean))];for(const [dest,url] of urls){const row={campaign:c.campaign_code,channel:dest,variant:item?.sort_order??'',status:'Пропущено',error:''};if(!item||!validTarget(url,ch)||(ch==='email'&&!banners.length)){row.error='Нет подходящего контента, баннера или корректной ссылки';}else if(!manual&&ch==='push'&&state.pendingPush===item.id&&state[dest]?.itemId===item.id){row.error='Уже сохранено при предыдущей попытке';}else{ $('batch-status').textContent=`${c.campaign_code} · ${dest}`;const payload=ch==='push'?{type:'MINDBox_PUSH_TRANSFER',title:item.title,text:item.body}:{type:'MINDBOX_EMAIL_TRANSFER',subject:item.subject,preheader:item.preheader,heading:item.email_heading,bannerUrl:banners.length===1?banners[0]:'${ChooseRandomText('+banners.map(u=>JSON.stringify(u)).join(',')+')}'};const r=await transferOne(tab,url,{...payload,requestId:crypto.randomUUID(),autoSave:true});Object.assign(row,{status:r.ok?'Сохранено':'Ошибка / не подтверждено',error:r.error||'',before:r.before||{},after:r.after||{}});if(r.ok){state[dest]={itemId:item.id,at:new Date().toISOString()};if(ch==='push')state.pendingPush=state.ios?.itemId===state.android?.itemId?null:item.id;const {error}=await supabase.from('campaigns').update({rotation_state:state}).eq('id',c.id).eq('workspace',space);if(error){row.error='Mindbox сохранён, но состояние CRM не записано: '+error.message;row.status='Частичный успех';}}}reportRows.push(row);showReport();const {error:re}=await supabase.from('crm_rotation_runs').update({results:reportRows}).eq('id',runId);if(re)throw re;}}} $('batch-status').textContent='Обновление завершено';}catch(e){$('batch-status').textContent='Остановлено: '+e.message;}finally{if(started)await supabase.from('crm_rotation_runs').update({results:reportRows}).eq('id',runId);rotationBusy=false;$('batch-close').disabled=false;$('batch-download').disabled=false;showReport();await loadCampaigns();if(selectedCampaign)await selectCampaign(selectedCampaign.id);}}
 $('batch-start').onclick=()=>runRotation();$('batch-close').onclick=()=> $('batch-dialog').close();$('batch-dialog').addEventListener('cancel',e=>{if(rotationBusy)e.preventDefault();});
 $('batch-download').onclick=()=>{const wb=XLSX.utils.book_new();const rows=reportRows.map(({before,after,...r})=>r);XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Результат');for(const ch of ['Push','Email']){const data=reportRows.filter(r=>ch==='Email'?r.channel==='email':['ios','android'].includes(r.channel)).flatMap(r=>Object.keys({...r.before,...r.after}).map(k=>({'Кампания':r.campaign,'Канал':r.channel,'Поле':k,'Было':r.before?.[k]??'','Запланировано / стало':r.after?.[k]??'','Статус':r.status})));XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),ch);}XLSX.writeFile(wb,'CRM_rotation_'+new Date().toISOString().slice(0,10)+'.xlsx');};
-$('batch-history').onclick=async()=>{if(rotationBusy)return;const {data,error}=await supabase.from('crm_rotation_runs').select('*').eq('workspace',workspace).order('created_at',{ascending:false}).limit(30);if(error)return toast(error.message);if(!data.length)return toast('История пуста');const choice=prompt(data.map((r,i)=>`${i+1}. ${new Date(r.created_at).toLocaleString()} — ${r.results.length} результатов`).join('\n'),'1');if(choice===null)return;const run=data[Number(choice)-1];if(!run)return;reportRows=run.results;$('batch-status').textContent=new Date(run.created_at).toLocaleString();showReport();$('batch-dialog').showModal();};
