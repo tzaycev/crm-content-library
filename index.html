@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f8fa">
   <title>CRM Content Library</title>
-  <link rel="stylesheet" href="styles.css?v=20261203-4g">
+  <link rel="stylesheet" href="styles.css?v=20261204-5.0">
 </head>
 <body>
   <div id="login-screen" class="login-wrap">
@@ -40,8 +40,8 @@
 
     <main class="main">
       <header class="topbar">
-        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.03-4g</small></div>
-        <div class="topbar-actions"><button id="batch-start" class="primary" disabled>↻ Обновить выбранные (0)</button><button id="themes-open" class="secondary" type="button">Управление тематиками</button><button id="import-campaigns" class="secondary" type="button">↓ Импорт из Excel</button><button id="export-campaigns" class="secondary" type="button">↑ Экспорт раздела</button><button id="export-all-workspaces" class="secondary" type="button">↑ Экспорт всей базы</button><button id="add-campaign" class="primary">＋ Новая кампания</button></div>
+        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.04-5.0</small></div>
+        <div class="topbar-actions"><button id="batch-start" class="primary" disabled>↻ Обновить выбранные (0)</button><button id="history-open" class="secondary" type="button">История обновлений</button><button id="themes-open" class="secondary" type="button">Управление тематиками</button><button id="import-campaigns" class="secondary" type="button">↓ Импорт из Excel</button><button id="export-campaigns" class="secondary" type="button">↑ Экспорт раздела</button><button id="export-all-workspaces" class="secondary" type="button">↑ Экспорт всей базы</button><button id="add-campaign" class="primary">＋ Новая кампания</button></div>
         <input id="import-file" type="file" accept=".xlsx,.xls,.csv" hidden>
       </header>
 
@@ -214,7 +214,7 @@
     </form>
   </dialog>
 
-  <dialog id="batch-dialog"><div class="dialog-form"><h2>Обновление кампаний</h2><p id="batch-status"></p><div id="batch-results"></div><div class="dialog-actions"><button id="batch-download" class="secondary">Скачать Excel</button><button id="batch-close" class="primary">Закрыть</button></div></div></dialog><dialog id="themes-dialog"><div class="dialog-form"><div class="dialog-head"><h2>Управление тематиками</h2><button type="button" class="icon-button" data-close="themes-dialog">×</button></div><p id="themes-space"></p><p class="muted">Настройка влияет на доступные варианты Push, Email и баннеры. Индивидуальные галочки сохраняются.</p><div id="themes-presets"></div><div id="themes-options"></div><p id="themes-error" role="alert"></p><div class="dialog-actions"><button class="secondary" data-close="themes-dialog">Отмена</button><button class="primary" id="themes-save">Применить</button></div></div></dialog>
+  <dialog id="history-dialog"><div class="dialog-form"><h2>История обновлений</h2><p class="muted">Последние 100 запусков текущего раздела</p><div id="history-list"></div><div id="history-detail"></div><div class="dialog-actions"><button id="history-download" class="secondary" disabled>Скачать Excel</button><button class="primary" data-close="history-dialog">Закрыть</button></div></div></dialog><dialog id="batch-dialog"><div class="dialog-form"><h2>Обновление кампаний</h2><p id="batch-status"></p><div id="batch-results"></div><div class="dialog-actions"><button id="batch-download" class="secondary">Скачать Excel</button><button id="batch-close" class="primary">Закрыть</button></div></div></dialog><dialog id="themes-dialog"><div class="dialog-form"><div class="dialog-head"><h2>Управление тематиками</h2><button type="button" class="icon-button" data-close="themes-dialog">×</button></div><p id="themes-space"></p><p class="muted">Настройка влияет на доступные варианты Push, Email и баннеры. Индивидуальные галочки сохраняются.</p><div id="themes-presets"></div><div id="themes-options"></div><p id="themes-error" role="alert"></p><div class="dialog-actions"><button class="secondary" data-close="themes-dialog">Отмена</button><button class="primary" id="themes-save">Применить</button></div></div></dialog>
   <dialog id="import-dialog">
     <div class="dialog-form import-dialog-form">
       <div class="dialog-head"><h2>Проверка импорта</h2><button type="button" class="icon-button" data-close="import-dialog">×</button></div>
@@ -227,6 +227,6 @@
 
   <div id="toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script type="module" src="app.js?v=20261203-4g"></script>
+  <script type="module" src="app.js?v=20261204-5.0"></script>
 </body>
 </html>
