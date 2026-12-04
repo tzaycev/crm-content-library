@@ -10,12 +10,17 @@ let allowedThemes = null;
 let themesReady = false;
 let campaigns = [];
 const batchSelected = new Set();
+let campaignFilter = "all";
+function setCampaignFilter(value) {
+  campaignFilter = value;
+  $("campaign-filter").querySelectorAll("button[data-filter]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.filter === value)));
+}
 async function switchWorkspace(next) {
   if (rotationBusy) return toast("Дождитесь окончания обновления");
   if (!workspaces[next] || next === workspace) return;
   workspace = next;
   batchSelected.clear();
-  $("campaign-filter").value = "all";
+  setCampaignFilter("all");
   allowedThemes = null; themesReady = false;
   selectedCampaign = null; items = []; emailBanners = []; campaigns = [];
   $("campaign-detail").classList.add("hidden");
@@ -169,7 +174,7 @@ async function loadCampaigns() {
 
 function visibleCampaigns() {
   const query = $("search").value.toLowerCase().trim();
-  const filter = $("campaign-filter").value;
+  const filter = campaignFilter;
   return campaigns.filter(c => `${c.campaign_code} ${c.name || ""} ${c.offer || ""}`.toLowerCase().includes(query) && (filter === "all" || (filter === "active") === (c.rotation_enabled === true)));
 }
 function updateBatchSelection() {
@@ -198,7 +203,7 @@ function renderCampaigns() {
   document.querySelectorAll(".campaign-batch-check").forEach(box => box.addEventListener("change", () => {if(rotationBusy)return; if(box.checked)batchSelected.add(box.dataset.id);else batchSelected.delete(box.dataset.id);updateBatchSelection();}));
 }
 $("search").addEventListener("input", renderCampaigns);
-$("campaign-filter").addEventListener("change", renderCampaigns);
+$("campaign-filter").querySelectorAll("button[data-filter]").forEach(b => b.addEventListener("click", () => { setCampaignFilter(b.dataset.filter); renderCampaigns(); }));
 $("batch-select-all").addEventListener("change", e=>{if(rotationBusy)return;batchSelected.clear();if(e.target.checked)visibleCampaigns().filter(c=>c.rotation_enabled===true).forEach(c=>batchSelected.add(c.id));renderCampaigns();});
 
 async function selectCampaign(id) {
