@@ -19,6 +19,7 @@ async function switchWorkspace(next) {
   if (rotationBusy) return toast("Дождитесь окончания обновления");
   if (!workspaces[next] || next === workspace) return;
   workspace = next;
+  clearWorkspaceStats();
   batchSelected.clear();
   setCampaignFilter("all");
   allowedThemes = null; themesReady = false;
@@ -160,12 +161,40 @@ $("logout").addEventListener("click", async () => {
   location.reload();
 });
 
+let statsRequest = 0;
+function clearWorkspaceStats() {
+  ++statsRequest;
+  for (const key of ["campaigns", "push", "email", "banners"]) $("stat-" + key).textContent = "—";
+}
+async function refreshWorkspaceStats() {
+  const request = ++statsRequest, space = workspace;
+  try {
+    const cs = await supabase.from("campaigns").select("id", {count:"exact"}).eq("workspace",space).range(0,0);
+    if (cs.error) throw cs.error;
+    // Count via the campaign relationship, without downloading content or hitting row limits.
+    const count = async (table, channel) => {
+      let q = supabase.from(table).select("id,campaigns!inner(workspace)",{count:"exact",head:true}).eq("campaigns.workspace",space);
+      if(channel) q=q.eq("channel",channel);
+      const result=await q;
+      if(result.error) throw result.error;
+      return result.count;
+    };
+    const results = await Promise.allSettled([count("content_items","push"),count("content_items","email"),count("email_banners")]);
+    if(request!==statsRequest || space!==workspace) return;
+    $("stat-campaigns").textContent=cs.count ?? "—";
+    ["push","email","banners"].forEach((key,i)=>{
+      $("stat-"+key).textContent=results[i].status==="fulfilled" ? (results[i].value ?? "—") : "—";
+      if(results[i].status==="rejected") console.warn("[CRM] Statistics",key,results[i].reason);
+    });
+  } catch(error) { if(request===statsRequest && space===workspace){clearWorkspaceStats();console.warn("[CRM] Statistics",error);} }
+}
 async function loadCampaigns() {
   const requested = workspace;
   const { data, error } = await supabase.from("campaigns").select("*").eq("workspace", requested).order("campaign_code");
   if (requested !== workspace) return;
   if (error) return toast("Ошибка загрузки кампаний: " + error.message);
   campaigns = data || [];
+  void refreshWorkspaceStats();
   await loadThemeSettings(requested);
   if (requested !== workspace) return;
   await loadRotationPreview();
@@ -217,6 +246,7 @@ async function selectCampaign(id) {
   renderRotationSetting();
   renderCampaigns();
   await loadItems();
+  void refreshWorkspaceStats();
 }
 
 async function loadItems() {
@@ -384,6 +414,7 @@ async function deleteItem(id) {
   if (error) return toast("Не удалось удалить вариант: " + error.message);
   items = items.filter(i => i.id !== id);
   renderItems();
+  void refreshWorkspaceStats();
   toast("Вариант удалён");
 }
 
@@ -619,6 +650,7 @@ $("item-form").addEventListener("submit", async (e) => {
 
   $("item-dialog").close();
   await loadItems();
+  void refreshWorkspaceStats();
   toast("Вариант сохранён");
 });
 
@@ -694,6 +726,7 @@ function renderEmailBanners() {
     emailBanners = emailBanners.filter(item => item.id !== banner.id);
     renderEmailBanners();
     renderGenerators();
+    void refreshWorkspaceStats();
     toast("Баннер удалён.");
   }));
 }
@@ -757,6 +790,7 @@ $("banners-form")?.addEventListener("submit", async event => {
   await loadEmailBanners();
   renderEmailBanners();
   renderGenerators();
+  void refreshWorkspaceStats();
   toast(`Добавлено баннеров: ${uniquePayload.length}.`);
 });
 
