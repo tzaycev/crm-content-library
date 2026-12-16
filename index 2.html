@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f8fa">
+  <title>CVM Hub</title>
+  <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="stylesheet" href="styles.css?v=20261208-5.2.10">
+<style>
+.workspace-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}.workspace-stat{background:#fff;border:1px solid #e4e7ed;border-radius:12px;padding:12px 16px;min-width:0}.workspace-stat strong{display:block;font-size:25px;line-height:1.2;color:#252d46;font-variant-numeric:tabular-nums}.workspace-stat span{font-size:12px;color:#70798a}.workspace-stats-label{font-size:11px;color:#70798a;margin:0 0 7px}@media(max-width:650px){.workspace-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+@media(min-width:900px){.workspace{align-items:start!important}.campaign-panel{position:sticky;top:12px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;min-height:0}.campaign-panel .campaign-list{overflow-y:auto;min-height:0;overscroll-behavior:contain}.content-panel{min-width:0;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}.workspace{scroll-margin-top:12px}}
+#number-filter-list{max-height:45vh;overflow:auto;display:grid;gap:8px}#number-filter-list label{display:flex;gap:9px;align-items:center}#import-progress{width:100%}
+
+.toolbar{display:flex!important;justify-content:flex-start!important;align-items:center;gap:12px!important}
+#number-filter-open{width:min(100%,390px);text-align:left;justify-content:flex-start;padding:12px 16px}
+#number-filter-dialog{width:min(420px,calc(100vw - 32px));max-width:420px}
+#number-filter-list{display:flex!important;flex-direction:column;gap:0;max-height:42vh;overflow:auto;border:1px solid #e4e7ed;border-radius:8px}
+#number-filter-list label{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:12px!important;padding:9px 14px;margin:0!important;width:100%;min-height:36px;box-sizing:border-box;font-size:14px;cursor:pointer}
+#number-filter-list label:hover{background:#f4f5f8}
+#number-filter-list input[type=checkbox]{width:17px!important;height:17px!important;min-width:17px!important;flex:0 0 17px!important;margin:0!important;padding:0!important;appearance:auto!important}
+#number-filter-dialog .dialog-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start}
+
+.campaign-search-wrap{width:100%;min-width:0;margin:0 0 14px;box-sizing:border-box}
+.campaign-search-box{display:flex;align-items:center;gap:7px;border:1px solid #e1e4eb;border-radius:9px;background:#fff;padding:0 7px 0 10px;color:#778196;min-width:0}
+.campaign-search-box:focus-within{border-color:#5967b5;box-shadow:0 0 0 2px #5967b51a}
+#campaign-search{flex:1;min-width:0;width:0;border:0!important;box-shadow:none!important;background:transparent;padding:10px 0;font-size:12px;outline:none}
+#number-filter-open{display:grid;place-items:center;flex:0 0 32px;width:32px!important;height:32px;padding:0!important;border:0;border-radius:6px;background:#f0f2f6;color:#535d75;cursor:pointer}
+#number-filter-open[aria-pressed=true]{background:#5967b5;color:white}
+#campaign-count{display:block;text-align:right;margin-top:5px}
+#number-filter-dialog{position:fixed;inset:0;margin:auto!important;width:min(440px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);box-sizing:border-box;overflow:auto}
+#number-filter-dialog .dialog-form{width:100%;min-width:0!important;max-width:100%;box-sizing:border-box;padding:22px}
+#number-filter-search{width:100%;box-sizing:border-box}
+#number-filter-dialog .dialog-actions{justify-content:flex-end;align-items:center;margin:12px 0;gap:8px}
+#number-filter-list{max-height:40vh}
+#number-filter-list label{min-height:32px;padding:6px 12px;font-weight:500}
+#number-filter-count{margin:12px 0;color:#596174;font-size:12px}
+.email-banner-row .email-banner-thumb{width:140px;height:88px;flex:0 0 140px}
+.email-banner-row .email-banner-thumb img{width:100%;height:100%;object-fit:contain}
+@media(max-width:760px){.email-banner-row .email-banner-info{min-width:0;flex:1 1 130px}.email-banner-row .email-banner-thumb{width:120px;height:76px;flex-basis:120px}}
+.author-credit{font-size:11px;line-height:1.55;font-weight:400;margin:12px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.13);color:#a6aec1;overflow-wrap:anywhere}.author-credit-login{font-size:11px;line-height:1.55;text-align:center;color:#737b8b;margin:18px 0 0}
+
+.campaign-search-box{display:flex;align-items:center;gap:8px;padding:0 6px 0 11px;min-height:42px;box-sizing:border-box}
+.campaign-search-box>svg{flex:0 0 16px;display:block;margin:0}
+#campaign-search{height:40px;min-height:0!important;margin:0!important;padding:0!important;line-height:normal;box-sizing:border-box}
+#number-filter-open{position:relative;display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 34px;width:34px!important;min-width:34px!important;height:30px!important;min-height:0!important;margin:0!important;padding:0!important;background:transparent;border:0!important;border-radius:5px;box-shadow:none!important;line-height:1}
+#number-filter-open::before{content:'';position:absolute;left:-4px;top:5px;bottom:5px;width:1px;background:#e1e4eb}
+#number-filter-open svg{display:block;flex:none;margin:0!important;width:18px;height:18px}
+#number-filter-open:hover{background:#f0f2f6}
+#number-filter-open[aria-pressed=true]{background:#5967b5;color:white}
+
+/* Consistent theme dropdown alignment in Push and Email. */
+.theme-filter-row select.theme-filter{appearance:none;-webkit-appearance:none;box-sizing:border-box;min-height:36px;padding:8px 36px 8px 12px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23535d75' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:16px 16px!important;line-height:1.4;cursor:pointer}
+</style>
+</head>
+<body>
+  <div id="login-screen" class="login-wrap">
+    <div class="login-card">
+      <div class="brand-mark">✳</div>
+      <p class="eyebrow">CVM HUB</p>
+      <h1>Библиотека коммуникаций</h1>
+      <p class="muted">Войдите, чтобы работать с кампаниями, Push и Email.</p>
+      <form id="login-form">
+        <label>Email<input id="email" type="email" autocomplete="username" required placeholder="name@company.com"></label>
+        <label>Пароль<input id="password" type="password" autocomplete="current-password" required placeholder="Ваш пароль"></label>
+        <button class="primary full" type="submit">Войти</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+      <p class="tiny muted">Доступ только по приглашению администратора.</p>
+      <p class="author-credit-login">Разработано Зайцевым Тимуром совместно с ИИ ✦</p>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span class="brand-mark small">✳</span><div><strong>CVM Hub</strong><small>Communication workspace</small></div></div>
+      <div class="side-label">РАБОЧИЕ ПРОСТРАНСТВА</div>
+      <button class="nav-item active" data-workspace="ru">🇷🇺 Россия</button>
+<button class="nav-item " data-workspace="kz">🇰🇿 Казахстан</button>
+<button class="nav-item " data-workspace="zoo">🦖 Зоозавр</button>
+<button class="nav-item " data-workspace="by">🇧🇾 Беларусь</button>
+      <div class="sidebar-bottom">
+        <div class="user-chip"><span class="avatar">●</span><span id="user-email">Пользователь</span></div>
+        <button id="logout" class="nav-item">↪ <span>Выйти</span></button>
+        <div class="author-credit">© 2026 CVM Hub<br>Разработано Зайцевым Тимуром<br>совместно с ИИ ✦</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.16-5.2.18</small></div>
+        <div class="topbar-actions"><button id="batch-start" class="primary" disabled>↻ Обновить выбранные (0)</button><button id="history-open" class="secondary" type="button">История обновлений</button><button id="themes-open" class="secondary" type="button">Управление тематиками</button><button id="import-campaigns" class="secondary" type="button">↓ Импорт из Excel</button><button id="export-campaigns" class="secondary" type="button">↑ Экспорт раздела</button><button id="export-all-workspaces" class="secondary" type="button">↑ Экспорт всей базы</button><button id="add-campaign" class="primary">＋ Новая кампания</button></div>
+        <button id="repair-emoji" class="secondary" type="button">Восстановить эмодзи из Excel</button><input id="repair-file" type="file" accept=".xlsx" hidden><input id="import-file" type="file" accept=".xlsx,.xls,.csv" hidden>
+      </header>
+
+      <p class="workspace-stats-label">Всего в выбранном пространстве</p>
+      <section class="workspace-stats" aria-label="Статистика пространства" aria-live="polite">
+        <div class="workspace-stat"><strong id="stat-campaigns">—</strong><span>Кампании</span></div>
+        <div class="workspace-stat"><strong id="stat-push">—</strong><span>Push</span></div>
+        <div class="workspace-stat"><strong id="stat-email">—</strong><span>Email</span></div>
+        <div class="workspace-stat"><strong id="stat-banners">—</strong><span>Баннеры</span></div>
+      </section>
+      <section class="workspace">
+        <div class="campaign-panel">
+          <div class="campaign-search-wrap"><div class="campaign-search-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="campaign-search" type="search" placeholder="Номер или название" aria-label="Поиск кампаний"><button id="number-filter-open" type="button" title="Фильтр по номерам" aria-label="Фильтр по номерам" aria-haspopup="dialog" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></button></div><span id="campaign-count" class="muted tiny" aria-live="polite"></span></div>
+          <div class="panel-heading"><h2>Кампании</h2><span class="muted tiny">Выберите кампанию</span></div>
+          <div class="batch-selection-tools"><div id="campaign-filter" class="campaign-filter-tabs" role="group" aria-label="Статус кампаний"><button type="button" data-filter="all" aria-pressed="true">Все</button><button type="button" data-filter="active" aria-pressed="false">Активные</button><button type="button" data-filter="inactive" aria-pressed="false">Неактивные</button></div><div class="batch-selection-line"><label><input id="batch-select-all" type="checkbox" disabled> Выбрать все</label><span id="batch-selection-count">Выбрано: 0</span></div></div><div id="campaign-list" class="campaign-list"><div class="empty-state">Загрузка кампаний…</div></div>
+        </div>
+
+        <div class="content-panel">
+          <div id="empty-selection" class="empty-large">
+            <div class="empty-icon">▦</div><h2>Выберите кампанию</h2>
+            <p>Здесь появятся варианты Push и Email, настройки включения и готовый результат для Mindbox.</p>
+          </div>
+
+          <div id="campaign-detail" class="hidden">
+            <div class="campaign-header">
+              <div><p class="eyebrow" id="campaign-kicker">КАМПАНИЯ</p><h2 id="campaign-title">Кампания</h2><p id="campaign-description" class="muted"></p></div>
+              <div class="campaign-header-actions">
+                <label class="rotation-setting" for="campaign-rotation-toggle">
+                  <span><strong>Участвует в ротации</strong><small id="rotation-setting-status">Выключено</small></span>
+                  <span class="switch"><input id="campaign-rotation-toggle" type="checkbox"><span class="switch-slider"></span></span>
+                </label>
+                <button id="edit-campaign" class="secondary">Настройки</button>
+              </div>
+            </div>
+            <div class="tabs">
+              <button class="tab active" data-channel="push">♧ Push <span id="push-count" class="tab-count">0</span></button>
+              <button class="tab" data-channel="email">✉ Email <span id="email-count" class="tab-count">0</span></button>
+            </div>
+
+            <div id="push-view">
+              <div class="section-toolbar">
+                <div><h3>Варианты Push</h3><p class="muted small-text">Одна галочка управляет парой «заголовок + текст».</p></div>
+                <div class="inline-actions"><button id="add-push" class="secondary">＋ Добавить Push</button></div>
+              </div>
+              <div class="theme-filter-row">
+                <label for="push-theme-filter">Фильтр по тематике</label>
+                <select id="push-theme-filter" class="theme-filter">
+                  <option value="">Все тематики</option>
+                  <option value="Зима">❄️ Зима</option>
+                  <option value="Новый год">🎄 Новый год</option>
+                  <option value="1 сентября">🎒 1 сентября</option>
+                  <option value="Чёрная пятница">🖤 Чёрная пятница</option>
+                  <option value="Весна">🌷 Весна</option>
+                  <option value="Лето">☀️ Лето</option>
+                  <option value="Осень">🍂 Осень</option>
+                  <option value="Гендерные">🎀 Гендерные</option>
+                  <option value="__none__">Без тематики</option>
+                </select>
+              </div>
+              <div id="push-list" class="items-list"></div>
+              <div class="generator">
+                <div class="generator-head"><div><p class="eyebrow">ГОТОВЫЙ РЕЗУЛЬТАТ</p><h3>Генерация для Mindbox</h3></div><div class="variant-nav"><button type="button" class="secondary" id="push-prev" aria-label="Предыдущий вариант">←</button><span id="active-count" class="pill">0 активно</span><button type="button" class="secondary" id="push-next" aria-label="Следующий вариант">→</button></div></div>
+                <div class="output-block"><div class="output-label">ЗАГОЛОВОК</div><pre id="push-title-output"></pre></div>
+                <div class="output-block"><div class="output-label">ТЕКСТ</div><pre id="push-body-output"></pre></div>
+                <div class="generator-actions">
+                  <button id="copy-push" class="primary">Копировать Push</button>
+                  <button id="send-mindbox" class="secondary" type="button">Передать результат в Mindbox</button>
+                  <span id="copy-status" class="muted tiny"></span>
+                </div>
+                <p id="mindbox-transfer-status" class="muted tiny" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <div id="email-view" class="hidden">
+              <section class="email-banners-panel">
+                <div class="email-banners-head">
+                  <div><strong>БАННЕРЫ КАМПАНИИ</strong><p class="muted small-text">Баннеры хранятся отдельно от Email. В HTML передаются только активные ссылки — Mindbox случайно выбирает одну из них.</p></div>
+                  <button id="add-email-banners" class="secondary" type="button">＋ Добавить баннер</button>
+                </div>
+                <div id="email-banners-list" class="email-banners-list">
+                  <p class="muted tiny">Загрузка баннеров…</p>
+                </div>
+              </section>
+              <div class="section-toolbar"><div><h3>Email-варианты</h3><p class="muted small-text">Для каждого варианта доступны тема, прехедер и заголовок письма. Баннеры добавляются отдельно выше.</p></div><button id="add-email" class="secondary">＋ Добавить Email</button></div>
+              <div class="theme-filter-row">
+                <label for="email-theme-filter">Фильтр по тематике</label>
+                <select id="email-theme-filter" class="theme-filter">
+                  <option value="">Все тематики</option>
+                  <option value="Зима">❄️ Зима</option>
+                  <option value="Новый год">🎄 Новый год</option>
+                  <option value="1 сентября">🎒 1 сентября</option>
+                  <option value="Чёрная пятница">🖤 Чёрная пятница</option>
+                  <option value="Весна">🌷 Весна</option>
+                  <option value="Лето">☀️ Лето</option>
+                  <option value="Осень">🍂 Осень</option>
+                  <option value="Гендерные">🎀 Гендерные</option>
+                  <option value="__none__">Без тематики</option>
+                </select>
+              </div>
+              <div id="email-list" class="items-list"></div>
+              <div class="generator">
+                <div class="generator-head"><div><p class="eyebrow">ГОТОВЫЙ РЕЗУЛЬТАТ</p><h3>Генерация для Mindbox</h3></div><div class="variant-nav"><button type="button" class="secondary" id="email-prev" aria-label="Предыдущий вариант">←</button><span id="email-active-count" class="pill">0 активно</span><button type="button" class="secondary" id="email-next" aria-label="Следующий вариант">→</button></div></div>
+                <div class="output-block"><div class="output-label">ТЕМА</div><pre id="email-subject-output"></pre></div>
+                <div class="output-block"><div class="output-label">ПРЕХЕДЕР</div><pre id="email-preheader-output"></pre></div>
+                <div class="output-block"><div class="output-label">ЗАГОЛОВОК ПИСЬМА</div><pre id="email-heading-output"></pre></div>
+                <div class="output-block"><div class="output-label">БАННЕР</div><pre id="email-banner-output"></pre></div>
+                <div class="generator-actions"><button id="copy-email" class="primary">Копировать Email</button><button id="send-email-mindbox" class="secondary" type="button">Передать результат в Mindbox</button><span id="email-copy-status" class="muted tiny"></span><span id="mindbox-email-transfer-status" class="muted tiny"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="campaign-dialog">
+    <form id="campaign-form" method="dialog" class="dialog-form">
+      <div class="dialog-head"><h2 id="campaign-dialog-title">Новая кампания</h2><button type="button" class="icon-button" data-close="campaign-dialog">×</button></div>
+      <input type="hidden" id="campaign-id">
+      <label>Номер кампании<input id="campaign-code" required placeholder="Например, 389"></label>
+      <label>Название<input id="campaign-name" placeholder="Одежда и обувь"></label>
+      <label>Описание / оффер<input id="campaign-offer" placeholder="Дополнительная скидка 10%"></label>
+      <label>Ссылка на кампанию Mindbox — iOS<input id="campaign-mindbox-url-ios" type="url" placeholder="https://detmirru.mindbox.ru/newmailings/mobile-push/..."><small class="muted">Адрес кампании Mobile Push для устройств iOS.</small></label>
+      <label>Ссылка на кампанию Mindbox — Android<input id="campaign-mindbox-url-android" type="url" placeholder="https://detmirru.mindbox.ru/newmailings/mobile-push/..."><small class="muted">Адрес кампании Mobile Push для устройств Android.</small></label>
+      <label>Ссылка на кампанию Mindbox — Email<input id="campaign-mindbox-url-email" type="url" placeholder="https://detmirru.mindbox.ru/newmailings/email/..."><small class="muted">Адрес кампании Email в Mindbox.</small></label>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close="campaign-dialog">Отмена</button><button class="primary" type="submit">Сохранить</button></div>
+      <p id="campaign-form-error" class="error"></p>
+    </form>
+  </dialog>
+
+  <dialog id="item-dialog">
+    <form id="item-form" method="dialog" class="dialog-form">
+      <div class="dialog-head"><h2 id="item-dialog-title">Редактировать вариант</h2><button type="button" class="icon-button" data-close="item-dialog">×</button></div>
+      <input type="hidden" id="item-id"><input type="hidden" id="item-channel">
+      <div id="push-fields">
+        <label>Заголовок<input id="item-title" required></label>
+        <label>Текст<textarea id="item-body" rows="4" required></textarea></label>
+      </div>
+      <div id="email-fields" class="hidden">
+        <label>Тема письма<input id="item-subject"></label>
+        <label>Прехедер<input id="item-preheader"></label>
+        <label>Заголовок письма<input id="item-heading"></label>
+        <label>Текст письма (необязательно)<textarea id="item-email-body" rows="4"></textarea></label>
+      </div>
+      <fieldset class="theme-fieldset">
+        <legend>Тематика <span class="muted">(необязательно)</span></legend>
+        <p class="theme-hint">Можно выбрать несколько вариантов или оставить всё пустым. Цвет карточки определяется первой выбранной тематикой.</p>
+        <div class="theme-options">
+          <label><input type="checkbox" name="item-theme" value="Зима"><span>❄️ Зима</span></label>
+          <label><input type="checkbox" name="item-theme" value="Новый год"><span>🎄 Новый год</span></label>
+          <label><input type="checkbox" name="item-theme" value="1 сентября"><span>🎒 1 сентября</span></label>
+          <label><input type="checkbox" name="item-theme" value="Чёрная пятница"><span>🖤 Чёрная пятница</span></label>
+          <label><input type="checkbox" name="item-theme" value="Весна"><span>🌷 Весна</span></label>
+          <label><input type="checkbox" name="item-theme" value="Лето"><span>☀️ Лето</span></label>
+          <label><input type="checkbox" name="item-theme" value="Осень"><span>🍂 Осень</span></label>
+          <label><input type="checkbox" name="item-theme" value="Гендерные"><span>🎀 Гендерные</span></label>
+        </div>
+      </fieldset>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close="item-dialog">Отмена</button><button class="primary" type="submit">Сохранить</button></div>
+      <p id="item-form-error" class="error"></p>
+    </form>
+  </dialog>
+
+  <dialog id="banners-dialog">
+    <form id="banners-form" method="dialog" class="dialog-form banners-dialog-form">
+      <div class="dialog-head"><h2>Добавить баннеры</h2><button type="button" class="icon-button" data-close="banners-dialog">×</button></div>
+      <p class="muted small-text">Добавьте ссылки на изображения. Изначально подготовлено 7 полей; для дополнительных ссылок нажмите «＋». Для каждого баннера можно выбрать тематику и активность.</p>
+      <div id="banner-input-rows" class="banner-input-rows"></div>
+      <button id="add-banner-input" class="text-button" type="button">＋ Добавить ещё одну ссылку</button>
+      <p id="banners-form-error" class="error"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close="banners-dialog">Отмена</button><button class="primary" type="submit">Сохранить баннеры</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="history-dialog"><div class="dialog-form"><div class="dialog-head"><h2>История обновлений</h2><button type="button" class="icon-button" data-close="history-dialog" aria-label="Закрыть">×</button></div><p class="muted">Последние 100 запусков текущего раздела</p><div id="history-list"></div><div id="history-detail"></div><div class="dialog-actions"><button id="history-download" class="secondary" disabled>↑ Скачать Excel</button><button class="primary" data-close="history-dialog">Закрыть</button></div></div></dialog><dialog id="batch-dialog"><div class="dialog-form"><div class="dialog-head"><h2>Обновление кампаний</h2><button type="button" class="icon-button" id="batch-cross" aria-label="Закрыть">×</button></div><p id="batch-status"></p><div id="package-panel" hidden><label>Кампаний в пакете <select id="package-size"><option>3</option><option>5</option><option selected>10</option><option>15</option></select></label><p id="package-plan"></p><progress id="package-progress" max="1" value="0"></progress><div id="package-grid"></div><label id="package-check-label" hidden><input type="checkbox" id="package-check"> Я проверил результаты в Mindbox</label><div class="dialog-actions"><button id="package-next" class="primary">Начать</button><button id="package-stop" class="secondary">Остановить</button></div></div><div id="batch-results"></div><div class="dialog-actions"><button id="batch-download" class="secondary">↑ Скачать Excel</button><button id="batch-close" class="primary">Закрыть</button></div></div></dialog><dialog id="themes-dialog"><div class="dialog-form"><div class="dialog-head"><h2>Управление тематиками</h2><button type="button" class="icon-button" data-close="themes-dialog">×</button></div><p id="themes-space"></p><p class="muted">Настройка влияет на доступные варианты Push, Email и баннеры. Индивидуальные галочки сохраняются.</p><div id="themes-presets"></div><div id="themes-options"></div><p id="themes-error" role="alert"></p><div class="dialog-actions"><button class="secondary" data-close="themes-dialog">Отмена</button><button class="primary" id="themes-save">Применить</button></div></div></dialog>
+  <dialog id="number-filter-dialog"><div class="dialog-form"><div class="dialog-head"><h2>Фильтр кампаний</h2><button type="button" class="icon-button" data-close="number-filter-dialog">×</button></div><input id="number-filter-search" type="search" placeholder="Номер или название"><div class="dialog-actions"><button id="number-filter-all" class="secondary" type="button">Выбрать найденные</button><button id="number-filter-none" class="secondary" type="button">Снять все</button></div><div id="number-filter-list"></div><p id="number-filter-count"></p><div class="dialog-actions"><button id="number-filter-reset" class="secondary" type="button">Сбросить фильтр</button><button id="number-filter-apply" class="primary" type="button">Применить</button></div></div></dialog>
+  <dialog id="import-dialog">
+    <div class="dialog-form import-dialog-form">
+      <div class="dialog-head"><h2>Проверка импорта</h2><button type="button" class="icon-button" data-close="import-dialog">×</button></div>
+      <p id="import-summary" class="muted small-text"></p>
+      <div id="import-preview" class="import-preview"></div>
+      <div id="import-progress-box" hidden><progress id="import-progress" value="0" max="1"></progress><p id="import-progress-text" aria-live="polite"></p></div><p id="import-error" class="error"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close="import-dialog">Отмена</button><button id="confirm-import" class="primary" type="button">Подтвердить импорт</button></div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="module" src="app.js?v=20261216-5.2.18"></script>
+</body>
+</html>
