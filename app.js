@@ -13,12 +13,12 @@ const batchSelected = new Set();
 let campaignFilter = "all";
 let numberFilter = null, numberDraft = new Set();
 function numberMatches(){const q=$("number-filter-search").value.trim().toLowerCase();return campaigns.filter(c=>`${c.campaign_code} ${c.name||""} ${c.offer||""}`.toLowerCase().includes(q));}
-function drawNumberFilter(){const list=$("number-filter-list");list.replaceChildren();for(const c of numberMatches()){const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=numberDraft.has(c.id);check.onchange=()=>{if(check.checked)numberDraft.add(c.id);else numberDraft.delete(c.id);$("number-filter-count").textContent=`Выбрано: ${numberDraft.size}`;};label.append(check,document.createTextNode(`${c.campaign_code} · ${c.name||""}`));list.append(label);}$("number-filter-count").textContent=`Выбрано: ${numberDraft.size}`;}
+function drawNumberFilter(){const list=$("number-filter-list");list.replaceChildren();for(const c of numberMatches().sort((a,b)=>String(a.campaign_code).localeCompare(String(b.campaign_code),"ru",{numeric:true}))){const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=numberDraft.has(c.id);check.onchange=()=>{if(check.checked)numberDraft.add(c.id);else numberDraft.delete(c.id);$("number-filter-count").textContent=`Выбрано: ${numberDraft.size}`;};label.append(check,document.createTextNode(`${c.campaign_code}`));list.append(label);}$("number-filter-count").textContent=`Выбрано: ${numberDraft.size}`;}
 $("number-filter-open").onclick=()=>{numberDraft=new Set(numberFilter??campaigns.map(c=>c.id));$("number-filter-search").value="";drawNumberFilter();$("number-filter-dialog").showModal();};
 $("number-filter-search").oninput=drawNumberFilter;
 $("number-filter-all").onclick=()=>{numberMatches().forEach(c=>numberDraft.add(c.id));drawNumberFilter();};
 $("number-filter-none").onclick=()=>{numberDraft.clear();drawNumberFilter();};
-function applyNumberFilter(value){numberFilter=value;$("number-filter-open").textContent=value===null?"Фильтр кампаний":`Фильтр кампаний (${value.size})`;renderCampaigns();}
+function applyNumberFilter(value){numberFilter=value;$("number-filter-open").textContent=value===null?"Найти или выбрать кампании ▾":`Кампании: ${value.size} ▾`;renderCampaigns();}
 $("number-filter-reset").onclick=()=>{applyNumberFilter(null);$("number-filter-dialog").close();};
 $("number-filter-apply").onclick=()=>{applyNumberFilter(new Set(numberDraft));$("number-filter-dialog").close();};
 function setCampaignFilter(value) {
@@ -29,7 +29,7 @@ async function switchWorkspace(next) {
   if (rotationBusy) return toast("Дождитесь окончания обновления");
   if (!workspaces[next] || next === workspace) return;
   workspace = next;
-  numberFilter=null; $("number-filter-open").textContent="Фильтр кампаний";
+  numberFilter=null; $("number-filter-open").textContent="Найти или выбрать кампании ▾";
   clearWorkspaceStats();
   batchSelected.clear();
   setCampaignFilter("all");
@@ -37,7 +37,7 @@ async function switchWorkspace(next) {
   selectedCampaign = null; items = []; emailBanners = []; campaigns = [];
   $("campaign-detail").classList.add("hidden");
   $("empty-selection").classList.remove("hidden");
-  $("search").value = "";
+  
   document.querySelectorAll("[data-workspace]").forEach(b => b.classList.toggle("active", b.dataset.workspace === next));
   $("workspace-heading").textContent = workspaces[next];
   renderCampaigns();
@@ -213,7 +213,7 @@ async function loadCampaigns() {
 }
 
 function visibleCampaigns() {
-  const query = $("search").value.toLowerCase().trim();
+  const query = "";
   const filter = campaignFilter;
   return campaigns.filter(c => (numberFilter===null || numberFilter.has(c.id)) && `${c.campaign_code} ${c.name || ""} ${c.offer || ""}`.toLowerCase().includes(query) && (filter === "all" || (filter === "active") === (c.rotation_enabled === true)));
 }
@@ -230,7 +230,7 @@ function updateBatchSelection() {
   $("batch-selection-count").textContent = `Выбрано: ${n}`;
 }
 function renderCampaigns() {
-  const filtered = visibleCampaigns();
+  const filtered = visibleCampaigns().sort((a,b)=>String(a.campaign_code).localeCompare(String(b.campaign_code),"ru",{numeric:true}));
   updateBatchSelection();
   $("campaign-count").textContent = `${filtered.length} из ${campaigns.length}`;
   const listScroll=$("campaign-list").scrollTop;
@@ -244,7 +244,7 @@ function renderCampaigns() {
   document.querySelectorAll(".campaign-row").forEach(btn => btn.addEventListener("click", () => selectCampaign(btn.dataset.id)));
   document.querySelectorAll(".campaign-batch-check").forEach(box => box.addEventListener("change", () => {if(rotationBusy)return; if(box.checked)batchSelected.add(box.dataset.id);else batchSelected.delete(box.dataset.id);updateBatchSelection();}));
 }
-$("search").addEventListener("input", renderCampaigns);
+
 $("campaign-filter").querySelectorAll("button[data-filter]").forEach(b => b.addEventListener("click", () => { setCampaignFilter(b.dataset.filter); renderCampaigns(); }));
 $("batch-select-all").addEventListener("change", e=>{if(rotationBusy)return;batchSelected.clear();if(e.target.checked)visibleCampaigns().filter(c=>c.rotation_enabled===true).forEach(c=>batchSelected.add(c.id));renderCampaigns();});
 
@@ -1002,11 +1002,33 @@ function normalizeImportWorkbook(workbook) {
   return { campaigns: [...campaignsMap.values()], items: itemRows, banners, issues };
 }
 
+// Preserve supplementary Unicode characters before SheetJS parses XML entities.
+function decodeSupplementaryXml(xml) {
+  return xml.replace(/&#(x[0-9a-f]+|[0-9]+);/gi,(entity,n)=>{
+    const cp=n[0].toLowerCase()==="x"?parseInt(n.slice(1),16):Number(n);
+    return cp>0xffff && cp<=0x10ffff?String.fromCodePoint(cp):entity;
+  });
+}
+async function readUnicodeWorkbook(buffer) {
+  const bytes=new Uint8Array(buffer);
+  if(bytes[0]===80&&bytes[1]===75){
+    if(!window.JSZip)throw Error("Не загрузился модуль Unicode. Обновите страницу.");
+    const zip=await JSZip.loadAsync(buffer);
+    for(const name of Object.keys(zip.files)){
+      if(!/^xl\/.*\.xml$/i.test(name)||zip.files[name].dir)continue;
+      const xml=await zip.file(name).async("string");
+      const fixed=decodeSupplementaryXml(xml);
+      if(fixed!==xml)zip.file(name,fixed);
+    }
+    buffer=await zip.generateAsync({type:"arraybuffer"});
+  }
+  return XLSX.read(buffer,{type:"array"});
+}
 async function prepareImport(file) {
   if (!window.XLSX) return toast("Не загрузилась библиотека Excel. Обновите страницу и попробуйте ещё раз.");
   try {
     const data = await file.arrayBuffer();
-    const wb = XLSX.read(data, { type: "array" });
+    const wb = await readUnicodeWorkbook(data);
     const plan = normalizeImportWorkbook(wb);
     if (!plan.campaigns.length && !plan.items.length && !plan.banners.length) throw new Error("В файле не найдены листы «Кампании», «Push», «Email» или «Баннеры».");
     pendingImport = plan;
@@ -1115,11 +1137,11 @@ $("import-dialog").addEventListener("cancel",e=>{if($("confirm-import").textCont
 // Repair only fields whose stored value exactly matches the truncated source.
 $("repair-emoji").onclick=()=>{if(!rotationBusy)$("repair-file").click();};
 $("repair-file").onchange=async e=>{const file=e.target.files?.[0];e.target.value="";if(!file||rotationBusy)return;const b=$("repair-emoji");b.disabled=true;try{
- const plan=normalizeImportWorkbook(XLSX.read(await file.arrayBuffer(),{type:"array"}));if(plan.issues.length)throw Error(plan.issues.slice(0,3).join("; "));
- const cs=await fetchAll("campaigns"), existing=await fetchAll("content_items"), byKey=new Map(cs.map(c=>[JSON.stringify([c.workspace,c.campaign_code]),c.id]));const changes=[];
+ const plan=normalizeImportWorkbook(await readUnicodeWorkbook(await file.arrayBuffer()));if(plan.issues.length)throw Error(plan.issues.slice(0,3).join("; "));
+ const cs=await fetchAll("campaigns"), existing=await fetchAll("content_items"), byKey=new Map(cs.map(c=>[JSON.stringify([c.workspace,String(c.campaign_code)]),c.id]));const changes=[];
  const truncated=s=>Array.from(s,c=>c.codePointAt(0)>65535?String.fromCharCode(c.codePointAt(0)&65535):c).join("");
- for(const src of plan.items){const id=byKey.get(src.campaign_code);if(!id||JSON.parse(src.campaign_code)[0]!==workspace)continue;const matches=existing.filter(x=>x.campaign_id===id&&x.channel===src.channel&&Number(x.sort_order)===src.sort_order);if(matches.length!==1)continue;const old=matches[0],fields={},before={};for(const k of ["title","body","subject","preheader","email_heading"]){const v=src[k];if(typeof v!=="string"||typeof old[k]!=="string"||v===old[k])continue; if(truncated(v)===old[k]){fields[k]=v;before[k]=old[k];}}if(Object.keys(fields).length)changes.push({id:old.id,fields,before});}
- if(!changes.length)return alert("Не найдено точных совпадений повреждённых эмодзи. Ничего не изменено.");if(!confirm(`Восстановить эмодзи в ${changes.length} вариантах? Изменятся только совпавшие текстовые поля.`))return;
+ for(const src of plan.items){const id=byKey.get(src.campaign_code);if(!id||JSON.parse(src.campaign_code)[0]!==workspace)continue;const matches=existing.filter(x=>x.campaign_id===id&&x.channel===src.channel&&Number(x.sort_order)===Number(src.sort_order));if(matches.length!==1)continue;const old=matches[0],fields={},before={};for(const k of ["title","body","subject","preheader","email_heading"]){const v=src[k];if(typeof v!=="string"||typeof old[k]!=="string"||v===old[k])continue; if(truncated(v)===old[k]){fields[k]=v;before[k]=old[k];}}if(Object.keys(fields).length)changes.push({id:old.id,fields,before});}
+ if(!changes.length)return alert("Не найдено точных совпадений повреждённых эмодзи. Ничего не изменено. Если символы остались, пришлите экспорт базы для сравнения.");if(!confirm(`Восстановить эмодзи в ${changes.length} вариантах? Изменятся только совпавшие текстовые поля.`))return;
  let ok=0,fail=0;for(const c of changes){let q=supabase.from("content_items").update(c.fields).eq("id",c.id);for(const [k,v] of Object.entries(c.before))q=q.eq(k,v);const {data,error}=await q.select("id");if(error||!data?.length)fail++;else ok++;b.textContent=`Эмодзи: ${ok+fail}/${changes.length}`;}await loadCampaigns();if(selectedCampaign)await selectCampaign(selectedCampaign.id);alert(`Восстановлено вариантов: ${ok}. Не обновлено: ${fail}.`);
  }catch(err){alert("Ошибка восстановления: "+err.message);}finally{b.disabled=false;b.textContent="Восстановить эмодзи из Excel";}};
 
