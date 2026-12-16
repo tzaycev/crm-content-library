@@ -20,6 +20,24 @@
 #number-filter-list label:hover{background:#f4f5f8}
 #number-filter-list input[type=checkbox]{width:17px!important;height:17px!important;min-width:17px!important;flex:0 0 17px!important;margin:0!important;padding:0!important;appearance:auto!important}
 #number-filter-dialog .dialog-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start}
+
+.campaign-search-wrap{width:100%;min-width:0;margin:0 0 14px;box-sizing:border-box}
+.campaign-search-box{display:flex;align-items:center;gap:7px;border:1px solid #e1e4eb;border-radius:9px;background:#fff;padding:0 7px 0 10px;color:#778196;min-width:0}
+.campaign-search-box:focus-within{border-color:#5967b5;box-shadow:0 0 0 2px #5967b51a}
+#campaign-search{flex:1;min-width:0;width:0;border:0!important;box-shadow:none!important;background:transparent;padding:10px 0;font-size:12px;outline:none}
+#number-filter-open{display:grid;place-items:center;flex:0 0 32px;width:32px!important;height:32px;padding:0!important;border:0;border-radius:6px;background:#f0f2f6;color:#535d75;cursor:pointer}
+#number-filter-open[aria-pressed=true]{background:#5967b5;color:white}
+#campaign-count{display:block;text-align:right;margin-top:5px}
+#number-filter-dialog{position:fixed;inset:0;margin:auto!important;width:min(440px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);box-sizing:border-box;overflow:auto}
+#number-filter-dialog .dialog-form{width:100%;min-width:0!important;max-width:100%;box-sizing:border-box;padding:22px}
+#number-filter-search{width:100%;box-sizing:border-box}
+#number-filter-dialog .dialog-actions{justify-content:flex-end;align-items:center;margin:12px 0;gap:8px}
+#number-filter-list{max-height:40vh}
+#number-filter-list label{min-height:32px;padding:6px 12px;font-weight:500}
+#number-filter-count{margin:12px 0;color:#596174;font-size:12px}
+.email-banner-row .email-banner-thumb{width:140px;height:88px;flex:0 0 140px}
+.email-banner-row .email-banner-thumb img{width:100%;height:100%;object-fit:contain}
+@media(max-width:760px){.email-banner-row .email-banner-info{min-width:0;flex:1 1 130px}.email-banner-row .email-banner-thumb{width:120px;height:76px;flex-basis:120px}}
 </style>
 </head>
 <body>
@@ -55,7 +73,7 @@
 
     <main class="main">
       <header class="topbar">
-        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.16-5.2.13</small></div>
+        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.16-5.2.14</small></div>
         <div class="topbar-actions"><button id="batch-start" class="primary" disabled>↻ Обновить выбранные (0)</button><button id="history-open" class="secondary" type="button">История обновлений</button><button id="themes-open" class="secondary" type="button">Управление тематиками</button><button id="import-campaigns" class="secondary" type="button">↓ Импорт из Excel</button><button id="export-campaigns" class="secondary" type="button">↑ Экспорт раздела</button><button id="export-all-workspaces" class="secondary" type="button">↑ Экспорт всей базы</button><button id="add-campaign" class="primary">＋ Новая кампания</button></div>
         <button id="repair-emoji" class="secondary" type="button">Восстановить эмодзи из Excel</button><input id="repair-file" type="file" accept=".xlsx" hidden><input id="import-file" type="file" accept=".xlsx,.xls,.csv" hidden>
       </header>
@@ -67,13 +85,9 @@
         <div class="workspace-stat"><strong id="stat-email">—</strong><span>Email</span></div>
         <div class="workspace-stat"><strong id="stat-banners">—</strong><span>Баннеры</span></div>
       </section>
-      <section class="toolbar">
-        <button id="number-filter-open" class="secondary" type="button">Найти или выбрать кампании ▾</button><span id="campaign-count" class="muted small-text"></span>
-      </section>
-
-
       <section class="workspace">
         <div class="campaign-panel">
+          <div class="campaign-search-wrap"><div class="campaign-search-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="campaign-search" type="search" placeholder="Номер или название" aria-label="Поиск кампаний"><button id="number-filter-open" type="button" title="Фильтр по номерам" aria-label="Фильтр по номерам" aria-haspopup="dialog" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></button></div><span id="campaign-count" class="muted tiny" aria-live="polite"></span></div>
           <div class="panel-heading"><h2>Кампании</h2><span class="muted tiny">Выберите кампанию</span></div>
           <div class="batch-selection-tools"><div id="campaign-filter" class="campaign-filter-tabs" role="group" aria-label="Статус кампаний"><button type="button" data-filter="all" aria-pressed="true">Все</button><button type="button" data-filter="active" aria-pressed="false">Активные</button><button type="button" data-filter="inactive" aria-pressed="false">Неактивные</button></div><div class="batch-selection-line"><label><input id="batch-select-all" type="checkbox" disabled> Выбрать все</label><span id="batch-selection-count">Выбрано: 0</span></div></div><div id="campaign-list" class="campaign-list"><div class="empty-state">Загрузка кампаний…</div></div>
         </div>
@@ -250,6 +264,6 @@
   <div id="toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script type="module" src="app.js?v=20261216-5.2.13"></script>
+  <script type="module" src="app.js?v=20261216-5.2.14"></script>
 </body>
 </html>

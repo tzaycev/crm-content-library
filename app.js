@@ -12,13 +12,16 @@ let campaigns = [];
 const batchSelected = new Set();
 let campaignFilter = "all";
 let numberFilter = null, numberDraft = new Set();
-function numberMatches(){const q=$("number-filter-search").value.trim().toLowerCase();return campaigns.filter(c=>`${c.campaign_code} ${c.name||""} ${c.offer||""}`.toLowerCase().includes(q));}
+function campaignSearchText(c){return `${c.campaign_code} ${c.name||""} ${c.category||""} ${c.offer||""}`.toLowerCase().replace(/ё/g,"е");}
+function numberMatches(){const q=$("number-filter-search").value.trim().toLowerCase();return campaigns.filter(c=>campaignSearchText(c).includes(q.replace(/ё/g,"е")));}
 function drawNumberFilter(){const list=$("number-filter-list");list.replaceChildren();for(const c of numberMatches().sort((a,b)=>String(a.campaign_code).localeCompare(String(b.campaign_code),"ru",{numeric:true}))){const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=numberDraft.has(c.id);check.onchange=()=>{if(check.checked)numberDraft.add(c.id);else numberDraft.delete(c.id);$("number-filter-count").textContent=`Выбрано: ${numberDraft.size}`;};label.append(check,document.createTextNode(`${c.campaign_code}`));list.append(label);}$("number-filter-count").textContent=`Выбрано: ${numberDraft.size}`;}
 $("number-filter-open").onclick=()=>{numberDraft=new Set(numberFilter??campaigns.map(c=>c.id));$("number-filter-search").value="";drawNumberFilter();$("number-filter-dialog").showModal();};
 $("number-filter-search").oninput=drawNumberFilter;
 $("number-filter-all").onclick=()=>{numberMatches().forEach(c=>numberDraft.add(c.id));drawNumberFilter();};
 $("number-filter-none").onclick=()=>{numberDraft.clear();drawNumberFilter();};
-function applyNumberFilter(value){numberFilter=value;$("number-filter-open").textContent=value===null?"Найти или выбрать кампании ▾":`Кампании: ${value.size} ▾`;renderCampaigns();}
+function updateNumberFilterButton(){const b=$("number-filter-open");b.setAttribute("aria-pressed",String(numberFilter!==null));b.title=numberFilter===null?"Фильтр по номерам":`Фильтр: ${numberFilter.size} кампаний`;}
+function applyNumberFilter(value){numberFilter=value;updateNumberFilterButton();$("campaign-list").scrollTop=0;renderCampaigns();}
+$("campaign-search").addEventListener("input",()=>{$("campaign-list").scrollTop=0;renderCampaigns();});
 $("number-filter-reset").onclick=()=>{applyNumberFilter(null);$("number-filter-dialog").close();};
 $("number-filter-apply").onclick=()=>{applyNumberFilter(new Set(numberDraft));$("number-filter-dialog").close();};
 function setCampaignFilter(value) {
@@ -29,7 +32,7 @@ async function switchWorkspace(next) {
   if (rotationBusy) return toast("Дождитесь окончания обновления");
   if (!workspaces[next] || next === workspace) return;
   workspace = next;
-  numberFilter=null; $("number-filter-open").textContent="Найти или выбрать кампании ▾";
+  numberFilter=null; $("campaign-search").value=""; updateNumberFilterButton();
   clearWorkspaceStats();
   batchSelected.clear();
   setCampaignFilter("all");
@@ -213,9 +216,9 @@ async function loadCampaigns() {
 }
 
 function visibleCampaigns() {
-  const query = "";
+  const query = $("campaign-search").value.trim().toLowerCase().replace(/ё/g,"е");
   const filter = campaignFilter;
-  return campaigns.filter(c => (numberFilter===null || numberFilter.has(c.id)) && `${c.campaign_code} ${c.name || ""} ${c.offer || ""}`.toLowerCase().includes(query) && (filter === "all" || (filter === "active") === (c.rotation_enabled === true)));
+  return campaigns.filter(c => (numberFilter===null || numberFilter.has(c.id)) && campaignSearchText(c).includes(query) && (filter === "all" || (filter === "active") === (c.rotation_enabled === true)));
 }
 function updateBatchSelection() {
   const eligible = visibleCampaigns().filter(c => c.rotation_enabled === true);
