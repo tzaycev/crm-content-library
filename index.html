@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f8fa">
-  <title>CRM Content Library</title>
+  <title>CVM Hub</title>
+  <link rel="icon" type="image/x-icon" href="./favicon.ico">
   <link rel="stylesheet" href="styles.css?v=20261208-5.2.10">
 <style>
 .workspace-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}.workspace-stat{background:#fff;border:1px solid #e4e7ed;border-radius:12px;padding:12px 16px;min-width:0}.workspace-stat strong{display:block;font-size:25px;line-height:1.2;color:#252d46;font-variant-numeric:tabular-nums}.workspace-stat span{font-size:12px;color:#70798a}.workspace-stats-label{font-size:11px;color:#70798a;margin:0 0 7px}@media(max-width:650px){.workspace-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -44,7 +45,7 @@
   <div id="login-screen" class="login-wrap">
     <div class="login-card">
       <div class="brand-mark">✳</div>
-      <p class="eyebrow">CRM CONTENT LIBRARY</p>
+      <p class="eyebrow">CVM HUB</p>
       <h1>Библиотека коммуникаций</h1>
       <p class="muted">Войдите, чтобы работать с кампаниями, Push и Email.</p>
       <form id="login-form">
@@ -59,7 +60,7 @@
 
   <div id="app" class="app hidden">
     <aside class="sidebar">
-      <div class="sidebar-brand"><span class="brand-mark small">✳</span><div><strong>CRM Library</strong><small>Content workspace</small></div></div>
+      <div class="sidebar-brand"><span class="brand-mark small">✳</span><div><strong>CVM Hub</strong><small>Communication workspace</small></div></div>
       <div class="side-label">РАБОЧИЕ ПРОСТРАНСТВА</div>
       <button class="nav-item active" data-workspace="ru">🇷🇺 Россия</button>
 <button class="nav-item " data-workspace="kz">🇰🇿 Казахстан</button>
@@ -73,7 +74,7 @@
 
     <main class="main">
       <header class="topbar">
-        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.16-5.2.14</small></div>
+        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.16-5.2.15</small></div>
         <div class="topbar-actions"><button id="batch-start" class="primary" disabled>↻ Обновить выбранные (0)</button><button id="history-open" class="secondary" type="button">История обновлений</button><button id="themes-open" class="secondary" type="button">Управление тематиками</button><button id="import-campaigns" class="secondary" type="button">↓ Импорт из Excel</button><button id="export-campaigns" class="secondary" type="button">↑ Экспорт раздела</button><button id="export-all-workspaces" class="secondary" type="button">↑ Экспорт всей базы</button><button id="add-campaign" class="primary">＋ Новая кампания</button></div>
         <button id="repair-emoji" class="secondary" type="button">Восстановить эмодзи из Excel</button><input id="repair-file" type="file" accept=".xlsx" hidden><input id="import-file" type="file" accept=".xlsx,.xls,.csv" hidden>
       </header>
@@ -264,6 +265,6 @@
   <div id="toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script type="module" src="app.js?v=20261216-5.2.14"></script>
+  <script type="module" src="app.js?v=20261216-5.2.15"></script>
 </body>
 </html>
