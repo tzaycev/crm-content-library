@@ -40,6 +40,15 @@
 .email-banner-row .email-banner-thumb img{width:100%;height:100%;object-fit:contain}
 @media(max-width:760px){.email-banner-row .email-banner-info{min-width:0;flex:1 1 130px}.email-banner-row .email-banner-thumb{width:120px;height:76px;flex-basis:120px}}
 .author-credit{font-size:11px;line-height:1.55;font-weight:400;margin:12px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.13);color:#a6aec1;overflow-wrap:anywhere}.author-credit-login{font-size:11px;line-height:1.55;text-align:center;color:#737b8b;margin:18px 0 0}
+
+.campaign-search-box{display:flex;align-items:center;gap:8px;padding:0 6px 0 11px;min-height:42px;box-sizing:border-box}
+.campaign-search-box>svg{flex:0 0 16px;display:block;margin:0}
+#campaign-search{height:40px;min-height:0!important;margin:0!important;padding:0!important;line-height:normal;box-sizing:border-box}
+#number-filter-open{position:relative;display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 34px;width:34px!important;min-width:34px!important;height:30px!important;min-height:0!important;margin:0!important;padding:0!important;background:transparent;border:0!important;border-radius:5px;box-shadow:none!important;line-height:1}
+#number-filter-open::before{content:'';position:absolute;left:-4px;top:5px;bottom:5px;width:1px;background:#e1e4eb}
+#number-filter-open svg{display:block;flex:none;margin:0!important;width:18px;height:18px}
+#number-filter-open:hover{background:#f0f2f6}
+#number-filter-open[aria-pressed=true]{background:#5967b5;color:white}
 </style>
 </head>
 <body>
@@ -77,7 +86,7 @@
 
     <main class="main">
       <header class="topbar">
-        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.16-5.2.16</small></div>
+        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.16-5.2.17</small></div>
         <div class="topbar-actions"><button id="batch-start" class="primary" disabled>↻ Обновить выбранные (0)</button><button id="history-open" class="secondary" type="button">История обновлений</button><button id="themes-open" class="secondary" type="button">Управление тематиками</button><button id="import-campaigns" class="secondary" type="button">↓ Импорт из Excel</button><button id="export-campaigns" class="secondary" type="button">↑ Экспорт раздела</button><button id="export-all-workspaces" class="secondary" type="button">↑ Экспорт всей базы</button><button id="add-campaign" class="primary">＋ Новая кампания</button></div>
         <button id="repair-emoji" class="secondary" type="button">Восстановить эмодзи из Excel</button><input id="repair-file" type="file" accept=".xlsx" hidden><input id="import-file" type="file" accept=".xlsx,.xls,.csv" hidden>
       </header>
@@ -268,6 +277,6 @@
   <div id="toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script type="module" src="app.js?v=20261216-5.2.16"></script>
+  <script type="module" src="app.js?v=20261216-5.2.17"></script>
 </body>
 </html>
