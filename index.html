@@ -65,6 +65,40 @@
 #cvm-snow span{position:absolute;top:-24px;color:#fff;text-shadow:0 0 2px #6689ae,0 0 4px #9db9d3;opacity:.72;animation:cvm-snow-fall linear infinite;line-height:1;pointer-events:none}
 @keyframes cvm-snow-fall{from{transform:translate3d(0,-20px,0) rotate(0deg)}to{transform:translate3d(var(--drift),calc(100vh + 50px),0) rotate(160deg)}}
 @media(prefers-reduced-motion:reduce){#cvm-snow{display:none!important}}
+
+#cvm-tree{display:none;flex:none;pointer-events:none;text-align:center;margin:8px auto 0;width:88px;height:104px}
+#cvm-garland{display:none;position:fixed;top:0;left:0;right:0;height:20px;z-index:9998;pointer-events:none;overflow:hidden;justify-content:space-around;align-items:flex-start;border-top:2px solid #536b58}
+body.cvm-winter-on #cvm-tree{display:block}
+body.cvm-winter-on #cvm-garland{display:flex}
+body:has(#app.hidden) #cvm-garland,body:has(#app.hidden) #cvm-snow{display:none!important}
+#cvm-garland i{position:relative;width:9px;height:13px;border-radius:45% 45% 50% 50%;background:var(--bulb);color:var(--bulb);animation:cvm-glow 3.6s ease-in-out infinite;animation-delay:var(--delay)}
+#cvm-garland i:before{content:'';position:absolute;top:0;left:2px;width:5px;height:3px;background:#536b58;border-radius:1px}
+#cvm-tree .tree-light{animation:cvm-glow 3.6s ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes cvm-glow{0%,100%{opacity:.55;filter:drop-shadow(0 0 0 transparent)}50%{opacity:1;filter:drop-shadow(0 0 5px currentColor)}}
+body.cvm-winter-paused #cvm-garland i,body.cvm-winter-paused #cvm-tree .tree-light{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){#cvm-garland i,#cvm-tree .tree-light{animation:none}}
+@media(max-height:650px){#cvm-tree{height:65px;width:56px}}
+
+/* Viewport layout: one scroll container per working panel. */
+#cvm-snow,#cvm-snow *,#cvm-garland,#cvm-garland *,#cvm-tree,#cvm-tree *{pointer-events:none!important}
+@media(min-width:900px){
+#app:not(.hidden){height:100dvh;min-height:0!important;overflow:hidden;align-items:stretch}
+#app .sidebar{height:100dvh;min-height:0;box-sizing:border-box;position:sticky;top:0;overflow-y:auto;overflow-x:hidden}
+#app .sidebar>*{flex-shrink:0}
+#app .sidebar-bottom{margin-top:auto;flex-shrink:0}
+#app .main{height:100dvh;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+#app .main>.topbar,#app .main>.workspace-stats,#app .main>.workspace-stats-label{flex-shrink:0}
+#app .workspace{flex:1 1 0;min-height:0;align-items:stretch!important;overflow:hidden}
+#app .campaign-panel,#app .content-panel{position:relative;top:auto;height:100%;max-height:none;min-height:0!important;box-sizing:border-box}
+#app .campaign-panel{overflow:hidden}
+#app .campaign-list{flex:1 1 0;min-height:0;overflow-y:auto}
+#app .content-panel{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding-bottom:32px}
+#app .content-panel .preview,#app .content-panel .result-panel{overscroll-behavior-y:auto}
+#app #cvm-tree{margin:auto auto 12px;width:112px;height:132px}
+body.cvm-winter-on #app .sidebar-bottom{margin-top:0}
+}
+@media(min-width:900px) and (max-height:700px){#app #cvm-tree{width:64px;height:76px}#app .sidebar-brand{padding-bottom:12px}#app .sidebar{padding-top:12px;padding-bottom:12px}}
+
 </style>
 </head>
 <body>
@@ -94,7 +128,9 @@
 <button class="nav-item " data-workspace="kz">🇰🇿 Казахстан</button>
 <button class="nav-item " data-workspace="zoo">🦖 Зоозавр</button>
 <button class="nav-item " data-workspace="by">🇧🇾 Беларусь</button>
+      <div id="cvm-tree" aria-hidden="true"><svg viewBox="0 0 100 118" width="100%" height="100%"><rect x="44" y="98" width="12" height="15" rx="2" fill="#986342"/><path d="M50 12 20 52H34L12 78H28L4 103H96L72 78H88L66 52H80Z" fill="#237653"/><path d="M50 12 50 103H96L72 78H88L66 52H80Z" fill="#185a45"/><path d="M50 2 53 9 61 10 55 15 57 23 50 19 43 23 45 15 39 10 47 9Z" fill="#ffd36b"/><path d="M29 48Q50 64 72 51M19 76Q50 94 82 77" fill="none" stroke="#e9c775" stroke-width="2"/><circle class="tree-light" cx="49" cy="33" r="3.5" fill="#ff7777" style="color:#ff7777;--delay:-0.00s"/><circle class="tree-light" cx="34" cy="48" r="3.5" fill="#ffd36b" style="color:#ffd36b;--delay:-0.43s"/><circle class="tree-light" cx="63" cy="51" r="3.5" fill="#69d9a1" style="color:#69d9a1;--delay:-0.86s"/><circle class="tree-light" cx="46" cy="65" r="3.5" fill="#83c8ff" style="color:#83c8ff;--delay:-1.29s"/><circle class="tree-light" cx="25" cy="78" r="3.5" fill="#d9a2ff" style="color:#d9a2ff;--delay:-1.72s"/><circle class="tree-light" cx="73" cy="78" r="3.5" fill="#ff7777" style="color:#ff7777;--delay:-2.15s"/><circle class="tree-light" cx="39" cy="91" r="3.5" fill="#ffd36b" style="color:#ffd36b;--delay:-2.58s"/><circle class="tree-light" cx="61" cy="94" r="3.5" fill="#69d9a1" style="color:#69d9a1;--delay:-3.01s"/></svg></div>
       <div class="sidebar-bottom">
+
 
         <div class="user-chip"><span class="avatar">●</span><span id="user-email">Пользователь</span></div>
         <button id="logout" class="nav-item">↪ <span>Выйти</span></button>
@@ -104,7 +140,7 @@
 
     <main class="main">
       <header class="topbar">
-        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.16-5.2.20</small></div>
+        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.16-5.2.22</small></div>
         <div class="topbar-actions"><button id="batch-start" class="primary" disabled>↻ Обновить выбранные (0)</button><button id="history-open" class="secondary" type="button">История обновлений</button><button id="themes-open" class="secondary" type="button">Управление тематиками</button><button id="import-campaigns" class="secondary" type="button">↓ Импорт из Excel</button><button id="export-campaigns" class="secondary" type="button">↑ Экспорт раздела</button><button id="export-all-workspaces" class="secondary" type="button">↑ Экспорт всей базы</button><button id="add-campaign" class="primary">＋ Новая кампания</button></div>
         <button id="repair-emoji" class="secondary" type="button">Восстановить эмодзи из Excel</button><input id="repair-file" type="file" accept=".xlsx" hidden><input id="import-file" type="file" accept=".xlsx,.xls,.csv" hidden>
       </header>
@@ -296,6 +332,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script type="module" src="app.js?v=20261216-5.2.18"></script>
+  <div id="cvm-garland" aria-hidden="true"><i style="--bulb:#ff7777;--delay:-0.00s"></i><i style="--bulb:#ffd36b;--delay:-0.24s"></i><i style="--bulb:#69d9a1;--delay:-0.48s"></i><i style="--bulb:#83c8ff;--delay:-0.72s"></i><i style="--bulb:#d9a2ff;--delay:-0.96s"></i><i style="--bulb:#ff7777;--delay:-1.20s"></i><i style="--bulb:#ffd36b;--delay:-1.44s"></i><i style="--bulb:#69d9a1;--delay:-1.68s"></i><i style="--bulb:#83c8ff;--delay:-1.92s"></i><i style="--bulb:#d9a2ff;--delay:-2.16s"></i><i style="--bulb:#ff7777;--delay:-2.40s"></i><i style="--bulb:#ffd36b;--delay:-2.64s"></i><i style="--bulb:#69d9a1;--delay:-2.88s"></i><i style="--bulb:#83c8ff;--delay:-3.12s"></i><i style="--bulb:#d9a2ff;--delay:-3.36s"></i><i style="--bulb:#ff7777;--delay:-3.60s"></i><i style="--bulb:#ffd36b;--delay:-3.84s"></i><i style="--bulb:#69d9a1;--delay:-4.08s"></i><i style="--bulb:#83c8ff;--delay:-4.32s"></i><i style="--bulb:#d9a2ff;--delay:-4.56s"></i><i style="--bulb:#ff7777;--delay:-4.80s"></i><i style="--bulb:#ffd36b;--delay:-5.04s"></i><i style="--bulb:#69d9a1;--delay:-5.28s"></i><i style="--bulb:#83c8ff;--delay:-5.52s"></i><i style="--bulb:#d9a2ff;--delay:-5.76s"></i><i style="--bulb:#ff7777;--delay:-6.00s"></i><i style="--bulb:#ffd36b;--delay:-6.24s"></i><i style="--bulb:#69d9a1;--delay:-6.48s"></i><i style="--bulb:#83c8ff;--delay:-6.72s"></i><i style="--bulb:#d9a2ff;--delay:-6.96s"></i><i style="--bulb:#ff7777;--delay:-7.20s"></i><i style="--bulb:#ffd36b;--delay:-7.44s"></i></div>
   <div id="cvm-snow" aria-hidden="true"></div>
 <script>
 (()=>{
@@ -307,6 +344,8 @@
   try{enabled=localStorage.getItem(key)==='1'}catch(e){}
   function render(){
     button.setAttribute('aria-pressed',String(enabled));
+    document.body.classList.toggle('cvm-winter-on',enabled);
+    document.body.classList.toggle('cvm-winter-paused',document.hidden);
     layer.replaceChildren();
     if(!enabled||reduced.matches||document.hidden)return;
     const fragment=document.createDocumentFragment();
@@ -329,6 +368,14 @@
   reduced.addEventListener('change',render);
   render();
 })();
+</script>
+
+<script>
+(()=>{const panel=document.querySelector('#app .content-panel');if(!panel)return;
+panel.addEventListener('wheel',e=>{if(e.ctrlKey||e.defaultPrevented||!matchMedia('(min-width:900px)').matches||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+let node=e.target instanceof Element?e.target:null;
+while(node&&node!==panel){const style=getComputedStyle(node);if(/auto|scroll/.test(style.overflowY)&&node.scrollHeight>node.clientHeight+1){const can=e.deltaY>0?node.scrollTop+node.clientHeight<node.scrollHeight-1:node.scrollTop>1;if(can)return;}node=node.parentElement;}
+if(!e.cancelable)return;const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?panel.clientHeight:1);panel.scrollTop+=delta;e.preventDefault();},{passive:false});})();
 </script>
 </body>
 </html>
