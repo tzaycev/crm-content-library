@@ -49,6 +49,22 @@
 #number-filter-open svg{display:block;flex:none;margin:0!important;width:18px;height:18px}
 #number-filter-open:hover{background:#f0f2f6}
 #number-filter-open[aria-pressed=true]{background:#5967b5;color:white}
+
+/* Consistent theme dropdown alignment in Push and Email. */
+.theme-filter-row select.theme-filter{appearance:none;-webkit-appearance:none;box-sizing:border-box;min-height:36px;padding:8px 36px 8px 12px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23535d75' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:16px 16px!important;line-height:1.4;cursor:pointer}
+
+/* Optional local winter decoration. */
+#cvm-winter-toggle{display:flex;align-items:center;gap:9px;width:100%;margin:8px 0 12px;padding:9px 10px;flex-shrink:0;border:1px solid #ffffff24;border-radius:8px;background:#ffffff0b;color:inherit;font:inherit;font-size:12px;cursor:pointer;text-align:left;box-sizing:border-box}
+#cvm-winter-toggle:hover{background:#ffffff18}
+#cvm-winter-toggle:focus-visible{outline:2px solid #a9d8ff;outline-offset:2px}
+#cvm-winter-toggle .winter-switch{margin-left:auto;width:28px;height:16px;border-radius:20px;background:#68748b;position:relative;flex:none}
+#cvm-winter-toggle .winter-switch::after{content:'';position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:white;transition:transform .18s}
+#cvm-winter-toggle[aria-pressed=true] .winter-switch{background:#468bc1}
+#cvm-winter-toggle[aria-pressed=true] .winter-switch::after{transform:translateX(12px)}
+#cvm-snow{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;user-select:none;contain:strict}
+#cvm-snow span{position:absolute;top:-24px;color:#fff;text-shadow:0 0 2px #6689ae,0 0 4px #9db9d3;opacity:.72;animation:cvm-snow-fall linear infinite;line-height:1;pointer-events:none}
+@keyframes cvm-snow-fall{from{transform:translate3d(0,-20px,0) rotate(0deg)}to{transform:translate3d(var(--drift),calc(100vh + 50px),0) rotate(160deg)}}
+@media(prefers-reduced-motion:reduce){#cvm-snow{display:none!important}}
 </style>
 </head>
 <body>
@@ -72,12 +88,14 @@
   <div id="app" class="app hidden">
     <aside class="sidebar">
       <div class="sidebar-brand"><span class="brand-mark small">✳</span><div><strong>CVM Hub</strong><small>Communication workspace</small></div></div>
+        <button id="cvm-winter-toggle" type="button" aria-pressed="false"><span aria-hidden="true">❄</span><span>Новогодний режим</span><span class="winter-switch" aria-hidden="true"></span></button>
       <div class="side-label">РАБОЧИЕ ПРОСТРАНСТВА</div>
       <button class="nav-item active" data-workspace="ru">🇷🇺 Россия</button>
 <button class="nav-item " data-workspace="kz">🇰🇿 Казахстан</button>
 <button class="nav-item " data-workspace="zoo">🦖 Зоозавр</button>
 <button class="nav-item " data-workspace="by">🇧🇾 Беларусь</button>
       <div class="sidebar-bottom">
+
         <div class="user-chip"><span class="avatar">●</span><span id="user-email">Пользователь</span></div>
         <button id="logout" class="nav-item">↪ <span>Выйти</span></button>
         <div class="author-credit">© 2026 CVM Hub<br>Разработано Зайцевым Тимуром<br>совместно с ИИ ✦</div>
@@ -86,7 +104,7 @@
 
     <main class="main">
       <header class="topbar">
-        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.16-5.2.17</small></div>
+        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.16-5.2.20</small></div>
         <div class="topbar-actions"><button id="batch-start" class="primary" disabled>↻ Обновить выбранные (0)</button><button id="history-open" class="secondary" type="button">История обновлений</button><button id="themes-open" class="secondary" type="button">Управление тематиками</button><button id="import-campaigns" class="secondary" type="button">↓ Импорт из Excel</button><button id="export-campaigns" class="secondary" type="button">↑ Экспорт раздела</button><button id="export-all-workspaces" class="secondary" type="button">↑ Экспорт всей базы</button><button id="add-campaign" class="primary">＋ Новая кампания</button></div>
         <button id="repair-emoji" class="secondary" type="button">Восстановить эмодзи из Excel</button><input id="repair-file" type="file" accept=".xlsx" hidden><input id="import-file" type="file" accept=".xlsx,.xls,.csv" hidden>
       </header>
@@ -262,7 +280,7 @@
     </form>
   </dialog>
 
-  <dialog id="history-dialog"><div class="dialog-form"><div class="dialog-head"><h2>История обновлений</h2><button type="button" class="icon-button" data-close="history-dialog" aria-label="Закрыть">×</button></div><p class="muted">Последние 100 запусков текущего раздела</p><div id="history-list"></div><div id="history-detail"></div><div class="dialog-actions"><button id="history-download" class="secondary" disabled>Скачать Excel</button><button class="primary" data-close="history-dialog">Закрыть</button></div></div></dialog><dialog id="batch-dialog"><div class="dialog-form"><div class="dialog-head"><h2>Обновление кампаний</h2><button type="button" class="icon-button" id="batch-cross" aria-label="Закрыть">×</button></div><p id="batch-status"></p><div id="package-panel" hidden><label>Кампаний в пакете <select id="package-size"><option>3</option><option>5</option><option selected>10</option><option>15</option></select></label><p id="package-plan"></p><progress id="package-progress" max="1" value="0"></progress><div id="package-grid"></div><label id="package-check-label" hidden><input type="checkbox" id="package-check"> Я проверил результаты в Mindbox</label><div class="dialog-actions"><button id="package-next" class="primary">Начать</button><button id="package-stop" class="secondary">Остановить</button></div></div><div id="batch-results"></div><div class="dialog-actions"><button id="batch-download" class="secondary">Скачать Excel</button><button id="batch-close" class="primary">Закрыть</button></div></div></dialog><dialog id="themes-dialog"><div class="dialog-form"><div class="dialog-head"><h2>Управление тематиками</h2><button type="button" class="icon-button" data-close="themes-dialog">×</button></div><p id="themes-space"></p><p class="muted">Настройка влияет на доступные варианты Push, Email и баннеры. Индивидуальные галочки сохраняются.</p><div id="themes-presets"></div><div id="themes-options"></div><p id="themes-error" role="alert"></p><div class="dialog-actions"><button class="secondary" data-close="themes-dialog">Отмена</button><button class="primary" id="themes-save">Применить</button></div></div></dialog>
+  <dialog id="history-dialog"><div class="dialog-form"><div class="dialog-head"><h2>История обновлений</h2><button type="button" class="icon-button" data-close="history-dialog" aria-label="Закрыть">×</button></div><p class="muted">Последние 100 запусков текущего раздела</p><div id="history-list"></div><div id="history-detail"></div><div class="dialog-actions"><button id="history-download" class="secondary" disabled>↑ Скачать Excel</button><button class="primary" data-close="history-dialog">Закрыть</button></div></div></dialog><dialog id="batch-dialog"><div class="dialog-form"><div class="dialog-head"><h2>Обновление кампаний</h2><button type="button" class="icon-button" id="batch-cross" aria-label="Закрыть">×</button></div><p id="batch-status"></p><div id="package-panel" hidden><label>Кампаний в пакете <select id="package-size"><option>3</option><option>5</option><option selected>10</option><option>15</option></select></label><p id="package-plan"></p><progress id="package-progress" max="1" value="0"></progress><div id="package-grid"></div><label id="package-check-label" hidden><input type="checkbox" id="package-check"> Я проверил результаты в Mindbox</label><div class="dialog-actions"><button id="package-next" class="primary">Начать</button><button id="package-stop" class="secondary">Остановить</button></div></div><div id="batch-results"></div><div class="dialog-actions"><button id="batch-download" class="secondary">↑ Скачать Excel</button><button id="batch-close" class="primary">Закрыть</button></div></div></dialog><dialog id="themes-dialog"><div class="dialog-form"><div class="dialog-head"><h2>Управление тематиками</h2><button type="button" class="icon-button" data-close="themes-dialog">×</button></div><p id="themes-space"></p><p class="muted">Настройка влияет на доступные варианты Push, Email и баннеры. Индивидуальные галочки сохраняются.</p><div id="themes-presets"></div><div id="themes-options"></div><p id="themes-error" role="alert"></p><div class="dialog-actions"><button class="secondary" data-close="themes-dialog">Отмена</button><button class="primary" id="themes-save">Применить</button></div></div></dialog>
   <dialog id="number-filter-dialog"><div class="dialog-form"><div class="dialog-head"><h2>Фильтр кампаний</h2><button type="button" class="icon-button" data-close="number-filter-dialog">×</button></div><input id="number-filter-search" type="search" placeholder="Номер или название"><div class="dialog-actions"><button id="number-filter-all" class="secondary" type="button">Выбрать найденные</button><button id="number-filter-none" class="secondary" type="button">Снять все</button></div><div id="number-filter-list"></div><p id="number-filter-count"></p><div class="dialog-actions"><button id="number-filter-reset" class="secondary" type="button">Сбросить фильтр</button><button id="number-filter-apply" class="primary" type="button">Применить</button></div></div></dialog>
   <dialog id="import-dialog">
     <div class="dialog-form import-dialog-form">
@@ -277,6 +295,40 @@
   <div id="toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script type="module" src="app.js?v=20261216-5.2.17"></script>
+  <script type="module" src="app.js?v=20261216-5.2.18"></script>
+  <div id="cvm-snow" aria-hidden="true"></div>
+<script>
+(()=>{
+  const button=document.getElementById('cvm-winter-toggle');
+  const layer=document.getElementById('cvm-snow');
+  const key='cvmHub.winterMode';
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let enabled=false;
+  try{enabled=localStorage.getItem(key)==='1'}catch(e){}
+  function render(){
+    button.setAttribute('aria-pressed',String(enabled));
+    layer.replaceChildren();
+    if(!enabled||reduced.matches||document.hidden)return;
+    const fragment=document.createDocumentFragment();
+    const count=window.innerWidth<650?18:36;
+    for(let i=0;i<count;i++){
+      const flake=document.createElement('span');
+      const duration=9+Math.random()*12;
+      flake.textContent=i%5===0?'❄':'•';
+      flake.style.left=(Math.random()*100)+'%';
+      flake.style.fontSize=(7+Math.random()*10)+'px';
+      flake.style.animationDuration=duration+'s';
+      flake.style.animationDelay=(-Math.random()*duration)+'s';
+      flake.style.setProperty('--drift',(Math.random()*90-45)+'px');
+      fragment.appendChild(flake);
+    }
+    layer.appendChild(fragment);
+  }
+  button.addEventListener('click',()=>{enabled=!enabled;try{localStorage.setItem(key,enabled?'1':'0')}catch(e){}render()});
+  document.addEventListener('visibilitychange',render);
+  reduced.addEventListener('change',render);
+  render();
+})();
+</script>
 </body>
 </html>
