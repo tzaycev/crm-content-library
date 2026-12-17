@@ -10,6 +10,8 @@ let allowedThemes = null;
 let themesReady = false;
 let campaigns = [];
 const batchSelected = new Set();
+let deleteBusy = false;
+const rotationSelection = () => campaigns.filter(c => batchSelected.has(c.id) && c.rotation_enabled === true).map(c=>c.id);
 let campaignFilter = "all";
 let numberFilter = null, numberDraft = new Set();
 function campaignSearchText(c){return `${c.campaign_code} ${c.name||""} ${c.category||""} ${c.offer||""}`.toLowerCase().replace(/ё/g,"е");}
@@ -29,7 +31,7 @@ function setCampaignFilter(value) {
   $("campaign-filter").querySelectorAll("button[data-filter]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.filter === value)));
 }
 async function switchWorkspace(next) {
-  if (rotationBusy) return toast("Дождитесь окончания обновления");
+  if (rotationBusy || deleteBusy) return toast("Дождитесь окончания операции");
   if (!workspaces[next] || next === workspace) return;
   workspace = next;
   numberFilter=null; $("campaign-search").value=""; updateNumberFilterButton();
@@ -271,13 +273,16 @@ function visibleCampaigns() {
   return campaigns.filter(c => (numberFilter===null || numberFilter.has(c.id)) && campaignSearchText(c).includes(query) && (filter === "all" || (filter === "active") === (c.rotation_enabled === true)));
 }
 function updateBatchSelection() {
-  const eligible = visibleCampaigns().filter(c => c.rotation_enabled === true);
+  const eligible = visibleCampaigns();
   const ids = new Set(eligible.map(c=>c.id));
   for(const id of batchSelected) if(!ids.has(id)) batchSelected.delete(id);
   const n = batchSelected.size;
-  $("batch-start").disabled = rotationBusy ? !packageRun : !n;
-  $("batch-start").textContent = rotationBusy && packageRun ? "↻ Ход обновления" : `↻ Обновить выбранные (${n})`;
-  $("batch-select-all").disabled = rotationBusy || !eligible.length;
+  const activeCount = rotationSelection().length;
+  $("delete-selected").disabled = rotationBusy || deleteBusy || !n;
+  $("delete-selected").textContent = `Удалить выбранные (${n})`;
+  $("batch-start").disabled = rotationBusy ? !packageRun : !activeCount || deleteBusy;
+  $("batch-start").textContent = rotationBusy && packageRun ? "↻ Ход обновления" : `↻ Обновить выбранные (${activeCount})`;
+  $("batch-select-all").disabled = rotationBusy || deleteBusy || !eligible.length;
   $("batch-select-all").checked = eligible.length > 0 && n === eligible.length;
   $("batch-select-all").indeterminate = n > 0 && n < eligible.length;
   $("batch-selection-count").textContent = `Выбрано: ${n}`;
@@ -288,18 +293,19 @@ function renderCampaigns() {
   $("campaign-count").textContent = `${filtered.length} из ${campaigns.length}`;
   const listScroll=$("campaign-list").scrollTop;
   $("campaign-list").innerHTML = filtered.length ? filtered.map(c => `
-    <div class="campaign-list-entry"><input type="checkbox" class="campaign-batch-check" data-id="${c.id}" aria-label="Выбрать кампанию ${escapeHtml(c.campaign_code)}" ${batchSelected.has(c.id)?"checked":""} ${rotationBusy || c.rotation_enabled !== true ? "disabled" : ""}><button class="campaign-row ${selectedCampaign?.id === c.id ? "selected" : ""}" data-id="${c.id}">
+    <div class="campaign-list-entry"><input type="checkbox" class="campaign-batch-check" data-id="${c.id}" aria-label="Выбрать кампанию ${escapeHtml(c.campaign_code)}" ${batchSelected.has(c.id)?"checked":""} ${rotationBusy || deleteBusy ? "disabled" : ""}><button class="campaign-row ${selectedCampaign?.id === c.id ? "selected" : ""}" data-id="${c.id}">
       <span class="campaign-number">${escapeHtml(c.campaign_code)}</span>
       <span class="campaign-meta"><strong>${escapeHtml(c.name || "Без названия")}</strong><small>${escapeHtml(c.offer || "Без описания")}</small><span class="campaign-activity ${c.rotation_enabled === true ? "is-active" : "is-inactive"}">${c.rotation_enabled === true ? "Активна" : "Неактивна"}</span></span>
       <span class="chevron">›</span>
-    </button></div>`).join("") : `<div class="empty-state">Кампании не найдены</div>`;
+    </button><button type="button" class="campaign-more" data-id="${c.id}" aria-label="Действия кампании ${escapeHtml(c.campaign_code)}" ${rotationBusy || deleteBusy ? "disabled" : ""}>⋯</button></div>`).join("") : `<div class="empty-state">Кампании не найдены</div>`;
   $("campaign-list").scrollTop=listScroll;
+  document.querySelectorAll(".campaign-more").forEach(btn=>btn.onclick=()=>openCampaignActions(btn.dataset.id));
   document.querySelectorAll(".campaign-row").forEach(btn => btn.addEventListener("click", () => selectCampaign(btn.dataset.id)));
-  document.querySelectorAll(".campaign-batch-check").forEach(box => box.addEventListener("change", () => {if(rotationBusy)return; if(box.checked)batchSelected.add(box.dataset.id);else batchSelected.delete(box.dataset.id);updateBatchSelection();}));
+  document.querySelectorAll(".campaign-batch-check").forEach(box => box.addEventListener("change", () => {if(rotationBusy||deleteBusy)return; if(box.checked)batchSelected.add(box.dataset.id);else batchSelected.delete(box.dataset.id);updateBatchSelection();}));
 }
 
 $("campaign-filter").querySelectorAll("button[data-filter]").forEach(b => b.addEventListener("click", () => { setCampaignFilter(b.dataset.filter); renderCampaigns(); }));
-$("batch-select-all").addEventListener("change", e=>{if(rotationBusy)return;batchSelected.clear();if(e.target.checked)visibleCampaigns().filter(c=>c.rotation_enabled===true).forEach(c=>batchSelected.add(c.id));renderCampaigns();});
+$("batch-select-all").addEventListener("change", e=>{if(rotationBusy||deleteBusy)return;batchSelected.clear();if(e.target.checked)visibleCampaigns().forEach(c=>batchSelected.add(c.id));renderCampaigns();});
 
 async function selectCampaign(id) {
   selectedCampaign = campaigns.find(c => c.id === id);
@@ -1268,7 +1274,7 @@ function showReport(){ $('batch-results').innerHTML=reportMarkup(reportRows); }
 function transferOne(tab,url,payload){return new Promise(resolve=>{let done=false,ack=false;let timer,ackTimer;const finish=r=>{if(done)return;done=true;clearTimeout(timer);clearTimeout(ackTimer);window.removeEventListener('message',listener);resolve(r);};const listener=e=>{if(e.source!==window||e.origin!==location.origin||e.data?.result?.id!==payload.requestId)return;if(e.data.source==='CRM_ROTATION_ACK'){ack=true;clearTimeout(ackTimer);}if(e.data.source==='CRM_ROTATION_RESULT')finish(e.data.result);};window.addEventListener('message',listener);timer=setTimeout(()=>finish({ok:false,error:'Mindbox не подтвердил сохранение за 240 секунд; проверьте вручную'}),240000);ackTimer=setTimeout(()=>{if(!ack)finish({ok:false,error:'Tampermonkey не подтвердил приём задания. Проверьте включение скрипта Tampermonkey и разрешение доступа к сайту.'});},15000);try{const target=new URL(url);if(payload.isolatedJob){target.searchParams.set('crmJob',payload.requestId);target.hash='crmJob='+payload.requestId;}if(!payload.preloaded)tab.location.href=target.href;window.postMessage({...payload,targetUrl:url,source:'CRM_CONTENT_LIBRARY'},location.origin);}catch(e){finish({ok:false,error:e.message});}});}
 
 function validTarget(url,ch){try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='detmirru.mindbox.ru'&&u.pathname.startsWith('/newmailings/'+(ch==='email'?'email':'mobile-push')+'/');}catch{return false;}}
-async function runRotation(manual=null){if(rotationBusy)return;$('package-panel').hidden=true;if(!themesReady)return toast('Настройки тематик не загружены');const chosen=new Set(batchSelected);if(!manual&&!chosen.size)return;if(!manual&&!confirm('Обновить выбранные кампании ('+chosen.size+'): '+workspaces[workspace]+'?'))return;const tab=window.open('about:blank','crmRotationWorker');if(!tab)return toast('Разрешите всплывающие окна');rotationBusy=true;renderCampaigns();const space=workspace,runId=crypto.randomUUID();reportRows=[];$('batch-close').disabled=false;$('batch-download').disabled=true;$('batch-dialog').showModal();$('batch-status').textContent='Подготовка…';let started=false;try{const {error:insertError}=await supabase.from('crm_rotation_runs').insert({id:runId,workspace:space});if(insertError)throw insertError;started=true;const {data:cs,error:ce}=await supabase.from('campaigns').select('*').eq('workspace',space);if(ce)throw ce;for(const c of cs){if(!manual&&!chosen.has(c.id))continue;if(manual&&c.id!==selectedCampaign?.id)continue;if(!manual&&!c.rotation_enabled){reportRows.push({campaign:c.campaign_code,channel:'Все',status:'Пропущено',error:'Кампания отключена'});continue;}const {data:ci,error:ie}=await supabase.from('content_items').select('*').eq('campaign_id',c.id);if(ie)throw ie;const {data:bs,error:be}=await supabase.from('email_banners').select('*').eq('campaign_id',c.id);if(be)throw be;const state={...c.rotation_state};for(const ch of manual?[manual]:['push','email']){const item=manual?getCurrentRotationItem(ch):nextVariant(c,ch,ci);const urls=ch==='push'?[['ios',c.mindbox_url_ios],['android',c.mindbox_url_android]]:[['email',c.mindbox_url_email]];const banners=[...new Set(bs.filter(b=>b.is_active&&themeAllowed(b)).map(b=>b.url).filter(Boolean))];for(const [dest,url] of urls){const row={campaign:c.campaign_code,category:c.category||c.name||'',url,at:new Date().toISOString(),channel:dest,variant:item?.sort_order??'',status:'Пропущено',error:''};if(!item||!validTarget(url,ch)||(ch==='email'&&!banners.length)){row.error='Нет подходящего контента, баннера или корректной ссылки';}else{ $('batch-status').textContent=`${c.campaign_code} · ${dest}`;const payload=ch==='push'?{type:'MINDBox_PUSH_TRANSFER',title:item.title,text:item.body}:{type:'MINDBOX_EMAIL_TRANSFER',subject:item.subject,preheader:item.preheader,heading:item.email_heading,bannerUrl:banners.length===1?banners[0]:'${ChooseRandomText('+banners.map(u=>JSON.stringify(u)).join(',')+')}'};const r=await transferOne(tab,url,{...payload,requestId:crypto.randomUUID(),autoSave:true});Object.assign(row,{status:r.ok?((ch==='email'&&r.unchanged===true)||ch==='push'&&r.before?.title===r.after?.title&&r.before?.text===r.after?.text&&typeof r.before?.title==='string'?'Без изменений':'Сохранено'):'Ошибка / не подтверждено',error:r.error||'',before:r.before||{},after:r.after||{},statusCheck:r.statusCheck||null,contentSaved:r.contentSaved===true});if(!r.ok&&r.contentSaved)row.status='Ошибка статуса';if(r.ok||r.contentSaved===true){state[dest]={itemId:item.id,at:new Date().toISOString()};if(ch==='push')state.pendingPush=state.ios?.itemId===state.android?.itemId?null:item.id;const {error}=await supabase.from('campaigns').update({rotation_state:state}).eq('id',c.id).eq('workspace',space);if(error){row.error='Mindbox сохранён, но состояние CRM не записано: '+error.message;row.status='Частичный успех';reportRows.push(row);showReport();throw new Error(row.error);}}}reportRows.push(row);showReport();const {error:re}=await supabase.from('crm_rotation_runs').update({results:reportRows}).eq('id',runId);if(re)throw re;}}} $('batch-status').textContent='Обновление завершено';}catch(e){$('batch-status').textContent='Остановлено: '+e.message;}finally{if(started)await supabase.from('crm_rotation_runs').update({results:reportRows}).eq('id',runId);rotationBusy=false;renderCampaigns();$('batch-close').disabled=false;$('batch-download').disabled=false;showReport();await loadCampaigns();if(selectedCampaign)await selectCampaign(selectedCampaign.id);}}
+async function runRotation(manual=null){if(rotationBusy||deleteBusy)return;$('package-panel').hidden=true;if(!themesReady)return toast('Настройки тематик не загружены');const chosen=new Set(rotationSelection());if(!manual&&!chosen.size)return;if(!manual&&!confirm('Обновить выбранные кампании ('+chosen.size+'): '+workspaces[workspace]+'?'))return;const tab=window.open('about:blank','crmRotationWorker');if(!tab)return toast('Разрешите всплывающие окна');rotationBusy=true;renderCampaigns();const space=workspace,runId=crypto.randomUUID();reportRows=[];$('batch-close').disabled=false;$('batch-download').disabled=true;$('batch-dialog').showModal();$('batch-status').textContent='Подготовка…';let started=false;try{const {error:insertError}=await supabase.from('crm_rotation_runs').insert({id:runId,workspace:space});if(insertError)throw insertError;started=true;const {data:cs,error:ce}=await supabase.from('campaigns').select('*').eq('workspace',space);if(ce)throw ce;for(const c of cs){if(!manual&&!chosen.has(c.id))continue;if(manual&&c.id!==selectedCampaign?.id)continue;if(!manual&&!c.rotation_enabled){reportRows.push({campaign:c.campaign_code,channel:'Все',status:'Пропущено',error:'Кампания отключена'});continue;}const {data:ci,error:ie}=await supabase.from('content_items').select('*').eq('campaign_id',c.id);if(ie)throw ie;const {data:bs,error:be}=await supabase.from('email_banners').select('*').eq('campaign_id',c.id);if(be)throw be;const state={...c.rotation_state};for(const ch of manual?[manual]:['push','email']){const item=manual?getCurrentRotationItem(ch):nextVariant(c,ch,ci);const urls=ch==='push'?[['ios',c.mindbox_url_ios],['android',c.mindbox_url_android]]:[['email',c.mindbox_url_email]];const banners=[...new Set(bs.filter(b=>b.is_active&&themeAllowed(b)).map(b=>b.url).filter(Boolean))];for(const [dest,url] of urls){const row={campaign:c.campaign_code,category:c.category||c.name||'',url,at:new Date().toISOString(),channel:dest,variant:item?.sort_order??'',status:'Пропущено',error:''};if(!item||!validTarget(url,ch)||(ch==='email'&&!banners.length)){row.error='Нет подходящего контента, баннера или корректной ссылки';}else{ $('batch-status').textContent=`${c.campaign_code} · ${dest}`;const payload=ch==='push'?{type:'MINDBox_PUSH_TRANSFER',title:item.title,text:item.body}:{type:'MINDBOX_EMAIL_TRANSFER',subject:item.subject,preheader:item.preheader,heading:item.email_heading,bannerUrl:banners.length===1?banners[0]:'${ChooseRandomText('+banners.map(u=>JSON.stringify(u)).join(',')+')}'};const r=await transferOne(tab,url,{...payload,requestId:crypto.randomUUID(),autoSave:true});Object.assign(row,{status:r.ok?((ch==='email'&&r.unchanged===true)||ch==='push'&&r.before?.title===r.after?.title&&r.before?.text===r.after?.text&&typeof r.before?.title==='string'?'Без изменений':'Сохранено'):'Ошибка / не подтверждено',error:r.error||'',before:r.before||{},after:r.after||{},statusCheck:r.statusCheck||null,contentSaved:r.contentSaved===true});if(!r.ok&&r.contentSaved)row.status='Ошибка статуса';if(r.ok||r.contentSaved===true){state[dest]={itemId:item.id,at:new Date().toISOString()};if(ch==='push')state.pendingPush=state.ios?.itemId===state.android?.itemId?null:item.id;const {error}=await supabase.from('campaigns').update({rotation_state:state}).eq('id',c.id).eq('workspace',space);if(error){row.error='Mindbox сохранён, но состояние CRM не записано: '+error.message;row.status='Частичный успех';reportRows.push(row);showReport();throw new Error(row.error);}}}reportRows.push(row);showReport();const {error:re}=await supabase.from('crm_rotation_runs').update({results:reportRows}).eq('id',runId);if(re)throw re;}}} $('batch-status').textContent='Обновление завершено';}catch(e){$('batch-status').textContent='Остановлено: '+e.message;}finally{if(started)await supabase.from('crm_rotation_runs').update({results:reportRows}).eq('id',runId);rotationBusy=false;renderCampaigns();$('batch-close').disabled=false;$('batch-download').disabled=false;showReport();await loadCampaigns();if(selectedCampaign)await selectCampaign(selectedCampaign.id);}}
 $('batch-start').onclick=()=>{if(packageRun){if(!$('batch-dialog').open)$('batch-dialog').showModal();return;}preparePackages();};$('batch-close').onclick=()=> $('batch-dialog').close();
 function downloadReport(rows,stamp=new Date().toISOString()){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.map(r=>({'Кампания':r.campaign,'Категория':r.category||'','Канал':reportChannels[r.channel]||r.channel,'Вариант':r.variant,'Статус':r.status,'Ошибка':r.error,'Статус до':r.statusCheck?.before||'','Статус после сохранения':r.statusCheck?.first||'','Статус без параметра':r.statusCheck?.intermediate||'','Итоговый статус':r.statusCheck?.final||'','Восстановление':r.statusCheck?.recovery||'','Проблема статуса':r.statusCheck?.issue||'','Mindbox':r.url||'','Дата':r.at||stamp}))), 'Результат');for(const ch of ['Push','Email']){const data=rows.filter(r=>ch==='Email'?r.channel==='email':['ios','android'].includes(r.channel)).flatMap(r=>orderedReportKeys(r).map(k=>({'Кампания':r.campaign,'Канал':reportChannels[r.channel],'Поле':reportFields[k]||k,'Было':r.before?.[k]??'','Стало (подтверждено)':(['Сохранено','Без изменений'].includes(r.status)||r.contentSaved)?r.after?.[k]??'':'','Запланировано (не подтверждено)':(!['Сохранено','Без изменений'].includes(r.status)&&!r.contentSaved)?r.after?.[k]??'':'','Статус':r.status})));XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),ch);}XLSX.writeFile(wb,'CRM_rotation_'+stamp.slice(0,10)+'.xlsx');}
 $('batch-download').onclick=()=>downloadReport(reportRows);
@@ -1279,7 +1285,7 @@ $('history-download').onclick=()=>{if(historyCurrent)downloadReport(historyCurre
 // 5.1: separate tabs, sequential writes inside each package to avoid concurrent editor/storage races.
 
 function packagePlan(){const n=packageRun.ids.length,b=Number($('package-size').value);$('package-plan').textContent=`${n} кампаний · ${Math.ceil(n/b)} пакетов · до ${Math.min(n,b)*3} вкладок за пакет`;}
-function preparePackages(){if(rotationBusy||!batchSelected.size)return;if(!themesReady)return toast('Настройки тематик не загружены');packageRun={ids:[...batchSelected],space:workspace,id:crypto.randomUUID(),offset:0,tabs:[],started:false,working:false,stop:false};rotationBusy=true;reportRows=[];renderCampaigns();$('batch-results').replaceChildren();$('package-grid').replaceChildren();$('package-panel').hidden=false;$('package-size').disabled=false;$('package-check-label').hidden=true;$('package-check').checked=false;$('package-next').disabled=false;$('package-next').textContent='Начать';$('package-stop').disabled=false;$('package-stop').textContent='Остановить';$('batch-close').disabled=false;$('batch-download').disabled=true;$('batch-status').textContent='Настройка пакетного обновления';$('package-progress').max=packageRun.ids.length;$('package-progress').value=0;packagePlan();$('batch-dialog').showModal();}
+function preparePackages(){if(rotationBusy||deleteBusy||!rotationSelection().length)return;if(!themesReady)return toast('Настройки тематик не загружены');packageRun={ids:rotationSelection(),space:workspace,id:crypto.randomUUID(),offset:0,tabs:[],started:false,working:false,stop:false};rotationBusy=true;reportRows=[];renderCampaigns();$('batch-results').replaceChildren();$('package-grid').replaceChildren();$('package-panel').hidden=false;$('package-size').disabled=false;$('package-check-label').hidden=true;$('package-check').checked=false;$('package-next').disabled=false;$('package-next').textContent='Начать';$('package-stop').disabled=false;$('package-stop').textContent='Остановить';$('batch-close').disabled=false;$('batch-download').disabled=true;$('batch-status').textContent='Настройка пакетного обновления';$('package-progress').max=packageRun.ids.length;$('package-progress').value=0;packagePlan();$('batch-dialog').showModal();}
 $('package-size').onchange=packagePlan;
 $('package-check').onchange=()=>{$('package-next').disabled=!$('package-check').checked;};
 function closePackageTabs(r){for(const t of r.tabs){try{t.close();}catch{}}r.tabs=[];}
@@ -1298,3 +1304,47 @@ function dismissBatch(){const r=packageRun;const d=$('batch-dialog');if(d.open)d
 $('batch-close').onclick=dismissBatch;$('batch-cross').onclick=dismissBatch;
 for(const id of ['history-dialog','batch-dialog']){const d=$(id);d.addEventListener('click',e=>{if(e.target!==d)return;const b=d.getBoundingClientRect();if(e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom)return;if(id==='batch-dialog')void dismissBatch();else d.close();});}
 $('batch-dialog').addEventListener('cancel',e=>{e.preventDefault();void dismissBatch();});
+
+// Campaign removal: one database statement, scoped to workspace and UUIDs.
+let actionCampaignId=null, deletion=null;
+function openCampaignActions(id){
+ if(rotationBusy||deleteBusy)return;
+ const c=campaigns.find(x=>x.id===id);if(!c)return;
+ actionCampaignId=id;$("campaign-actions-title").textContent=`Кампания ${c.campaign_code} · ${c.name||"Без названия"}`;
+ $("campaign-actions-dialog").showModal();
+}
+$("campaign-action-edit").onclick=()=>{const c=campaigns.find(x=>x.id===actionCampaignId);$("campaign-actions-dialog").close();if(c)openCampaignEditor(c);};
+$("campaign-action-delete").onclick=()=>{$("campaign-actions-dialog").close();void prepareDeletion([actionCampaignId]);};
+$("delete-selected").onclick=()=>void prepareDeletion([...batchSelected]);
+async function prepareDeletion(ids){
+ if(rotationBusy||deleteBusy)return;
+ const space=workspace, targets=campaigns.filter(c=>ids.includes(c.id));if(!targets.length)return;
+ const d=$("delete-campaign-dialog");deletion={space,ids:targets.map(c=>c.id),ready:false};const job=deletion;
+ $("delete-title").textContent=targets.length===1?`Удалить кампанию №${targets[0].campaign_code}?`:`Удалить кампании (${targets.length})?`;
+ $("delete-space").textContent=workspaces[space];$("delete-list").replaceChildren();
+ for(const c of targets){const li=document.createElement("li");li.textContent=`${c.campaign_code} · ${c.name||"Без названия"}`;$("delete-list").append(li);}
+ $("delete-summary").textContent="Проверяем связанные данные…";$("delete-error").textContent="";$("delete-confirm").disabled=true;$("delete-ack").checked=false;$("delete-word").value="";$("delete-word-label").hidden=targets.length===1&&targets.length!==campaigns.length;d.showModal();
+ try{
+ const counts=[0,0,0];for(let i=0;i<job.ids.length;i+=50){const part=job.ids.slice(i,i+50);const results=await Promise.all([supabase.from("content_items").select("id",{count:"exact",head:true}).in("campaign_id",part).eq("channel","push"),supabase.from("content_items").select("id",{count:"exact",head:true}).in("campaign_id",part).eq("channel","email"),supabase.from("email_banners").select("id",{count:"exact",head:true}).in("campaign_id",part)]);results.forEach((r,j)=>{if(r.error||r.count===null)throw new Error(r.error?.message||"Нет данных о количестве");counts[j]+=r.count;});}
+ if(deletion!==job||!d.open)return;$("delete-summary").textContent=`Push: ${counts[0]} · Email: ${counts[1]} · Баннеры: ${counts[2]}`;job.ready=true;updateDeleteConfirm();
+ }catch(e){if(deletion===job&&d.open)$("delete-error").textContent="Не удалось проверить данные: "+e.message;}
+}
+function updateDeleteConfirm(){ $("delete-confirm").disabled=deleteBusy||rotationBusy||!deletion?.ready||!$("delete-ack").checked||(!$("delete-word-label").hidden&&$("delete-word").value.trim()!=="УДАЛИТЬ"); }
+$("delete-ack").onchange=updateDeleteConfirm;$("delete-word").oninput=updateDeleteConfirm;
+$("delete-cancel").onclick=()=>{if(!deleteBusy)$("delete-campaign-dialog").close();};
+$("delete-campaign-dialog").addEventListener("cancel",e=>{if(deleteBusy)e.preventDefault();});
+$("delete-campaign-dialog").addEventListener("close",()=>{deletion=null;});
+$("delete-confirm").onclick=async()=>{
+ if($("delete-confirm").disabled||rotationBusy||deleteBusy||!deletion||deletion.space!==workspace)return;
+ const job=deletion;deleteBusy=true;updateDeleteConfirm();$("delete-cancel").disabled=true;$("delete-error").textContent="";
+ try{
+ const {data,error}=await supabase.from("campaigns").delete().eq("workspace",job.space).in("id",job.ids).select("id");if(error)throw error;
+ const removed=new Set((data||[]).map(x=>x.id));
+ campaigns=campaigns.filter(c=>!removed.has(c.id));for(const id of removed){batchSelected.delete(id);numberFilter?.delete(id);numberDraft.delete(id);}
+ if(removed.has(selectedCampaign?.id)){selectedCampaign=null;items=[];emailBanners=[];$("campaign-detail").classList.add("hidden");$("empty-selection").classList.remove("hidden");}
+ updateNumberFilterButton();renderCampaigns();await loadCampaigns();
+ if(removed.size!==job.ids.length){$("delete-error").textContent=`Удалено: ${removed.size} из ${job.ids.length}. Остальные не подтверждены (права доступа или записи уже отсутствуют). Закройте окно и проверьте список.`;job.ready=false;return;}
+ $("delete-campaign-dialog").close();toast(`Удалено кампаний: ${removed.size}`);
+ }catch(e){job.ready=false;$("delete-error").textContent="Удаление не подтверждено: "+e.message+". Закройте окно и обновите список перед повтором.";}
+ finally{deleteBusy=false;$("delete-cancel").disabled=false;renderCampaigns();updateDeleteConfirm();}
+};
