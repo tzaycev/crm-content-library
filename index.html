@@ -99,6 +99,15 @@ body.cvm-winter-on #app .sidebar-bottom{margin-top:0}
 }
 @media(min-width:900px) and (max-height:700px){#app #cvm-tree{width:64px;height:76px}#app .sidebar-brand{padding-bottom:12px}#app .sidebar{padding-top:12px;padding-bottom:12px}}
 
+
+.mobile-only{display:none!important}
+@media(max-width:899px){
+html,body{max-width:100%;overflow-x:hidden}#app:not(.hidden){display:block;min-height:100dvh;height:auto;overflow:visible}#app .main{width:100%;min-width:0;padding:12px 12px 24px;height:auto;overflow:visible;display:block}
+#app .mobile-only{display:flex!important}#app .mobile-nav{position:sticky;top:0;z-index:20;align-items:center;justify-content:space-between;gap:8px;background:#f7f8fa;padding:8px 0;margin-bottom:12px}#app .mobile-nav button,#app .mobile-back{min-height:44px;padding:10px 12px;align-items:center;justify-content:center}#app .mobile-nav strong{font-size:15px}
+#app .sidebar{display:none;position:fixed;inset:0 auto 0 0;width:min(300px,85vw);height:100dvh;min-height:0;z-index:102;overflow:auto;padding:16px;box-sizing:border-box}#app.mobile-menu-open .sidebar{display:flex}#app .sidebar>*{flex-shrink:0}#app .sidebar-brand{padding:8px 0 20px}#app .sidebar-brand div,#app .side-label,#app .nav-item span,#app .user-chip span:last-child{display:block}#app .nav-item,#app .user-chip{justify-content:flex-start;min-height:44px}#app .sidebar-bottom{margin-top:auto}#app .mobile-menu-close{align-self:flex-end;color:white;background:transparent;border:0;font-size:22px;min-height:44px}#app .mobile-shade{display:none!important}#app.mobile-menu-open .mobile-shade{display:block!important;position:fixed;inset:0;background:#10172a80;z-index:101;border:0;width:100%;height:100%}body:has(#app.mobile-menu-open){overflow:hidden}
+#app .topbar{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-bottom:12px}#app .topbar h1{font-size:22px}#app .topbar-actions,#app #repair-emoji{display:none}#app.mobile-actions-open .topbar-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#app.mobile-actions-open #repair-emoji{display:block}#app .topbar-actions button{width:100%;white-space:normal;min-height:44px}#app .workspace-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#app .workspace-stat{padding:10px 12px}#app .workspace-stat strong{font-size:23px}
+#app .workspace{display:block;overflow:visible;height:auto}#app .campaign-panel,#app .content-panel{position:static;height:auto;max-height:none;min-height:0!important;overflow:visible;padding:12px}#app .campaign-list{display:grid;grid-template-columns:minmax(0,1fr);max-height:none;overflow:visible}#app .campaign-list-entry{gap:10px}#app .campaign-row{min-height:64px}#app .campaign-meta strong,#app .campaign-meta small{white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}#app .campaign-meta strong{font-size:14px}#app .campaign-meta small{font-size:12px}#app .campaign-activity{font-size:12px}#app .campaign-number{font-size:13px}#app .campaign-batch-check{width:20px;height:20px;flex:none}#app .content-panel{display:none}#app.mobile-detail .content-panel{display:block}#app.mobile-detail .campaign-panel,#app.mobile-detail .topbar,#app.mobile-detail .workspace-stats,#app.mobile-detail .workspace-stats-label{display:none!important}#app .mobile-back{margin-bottom:12px;width:100%;justify-content:flex-start}#app .campaign-header{flex-direction:column;align-items:stretch}#app .campaign-header-actions,.generator-head,.generator-actions,.inline-actions{flex-wrap:wrap;gap:8px}#app .generator-actions button{max-width:100%;white-space:normal;min-height:44px}#app .theme-filter-row select{max-width:100%;min-width:0;width:100%}#app .content-item,#app .item-copy,#app .generator,#app .output-block{min-width:0;overflow-wrap:anywhere}#app .tabs{flex-wrap:wrap}#app .item-title-line strong{font-size:14px}#app .item-copy p{font-size:13px}#app input:not([type=checkbox]):not([type=radio]),#app textarea,#app select,dialog input:not([type=checkbox]):not([type=radio]),dialog textarea,dialog select{font-size:16px!important}dialog{max-width:calc(100vw - 20px);max-height:90dvh;overflow:auto}dialog .dialog-form{min-width:0;max-width:100%;padding:14px;box-sizing:border-box}dialog .dialog-actions{flex-wrap:wrap}#app #cvm-tree{width:80px;height:95px;margin:12px auto}#app .email-banner-info{min-width:0;overflow-wrap:anywhere}
+}
 </style>
 </head>
 <body>
@@ -120,7 +129,7 @@ body.cvm-winter-on #app .sidebar-bottom{margin-top:0}
   </div>
 
   <div id="app" class="app hidden">
-    <aside class="sidebar">
+    <button class="mobile-only mobile-shade" type="button" aria-label="Закрыть меню"></button><aside class="sidebar" id="mobile-sidebar"><button class="mobile-only mobile-menu-close" type="button" aria-label="Закрыть меню">×</button>
       <div class="sidebar-brand"><span class="brand-mark small">✳</span><div><strong>CVM Hub</strong><small>Communication workspace</small></div></div>
         <button id="cvm-winter-toggle" type="button" aria-pressed="false"><span aria-hidden="true">❄</span><span>Новогодний режим</span><span class="winter-switch" aria-hidden="true"></span></button>
       <div class="side-label">РАБОЧИЕ ПРОСТРАНСТВА</div>
@@ -138,9 +147,9 @@ body.cvm-winter-on #app .sidebar-bottom{margin-top:0}
       </div>
     </aside>
 
-    <main class="main">
+    <main class="main"><div class="mobile-only mobile-nav"><button type="button" class="secondary" id="mobile-menu" aria-controls="mobile-sidebar" aria-expanded="false">☰ Меню</button><strong>CVM Hub</strong><button type="button" class="secondary" id="mobile-actions" aria-expanded="false">Действия ▾</button></div>
       <header class="topbar">
-        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.16-5.2.22</small></div>
+        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.17-5.2.23</small></div>
         <div class="topbar-actions"><button id="batch-start" class="primary" disabled>↻ Обновить выбранные (0)</button><button id="history-open" class="secondary" type="button">История обновлений</button><button id="themes-open" class="secondary" type="button">Управление тематиками</button><button id="import-campaigns" class="secondary" type="button">↓ Импорт из Excel</button><button id="export-campaigns" class="secondary" type="button">↑ Экспорт раздела</button><button id="export-all-workspaces" class="secondary" type="button">↑ Экспорт всей базы</button><button id="add-campaign" class="primary">＋ Новая кампания</button></div>
         <button id="repair-emoji" class="secondary" type="button">Восстановить эмодзи из Excel</button><input id="repair-file" type="file" accept=".xlsx" hidden><input id="import-file" type="file" accept=".xlsx,.xls,.csv" hidden>
       </header>
@@ -159,7 +168,7 @@ body.cvm-winter-on #app .sidebar-bottom{margin-top:0}
           <div class="batch-selection-tools"><div id="campaign-filter" class="campaign-filter-tabs" role="group" aria-label="Статус кампаний"><button type="button" data-filter="all" aria-pressed="true">Все</button><button type="button" data-filter="active" aria-pressed="false">Активные</button><button type="button" data-filter="inactive" aria-pressed="false">Неактивные</button></div><div class="batch-selection-line"><label><input id="batch-select-all" type="checkbox" disabled> Выбрать все</label><span id="batch-selection-count">Выбрано: 0</span></div></div><div id="campaign-list" class="campaign-list"><div class="empty-state">Загрузка кампаний…</div></div>
         </div>
 
-        <div class="content-panel">
+        <div class="content-panel"><button type="button" class="mobile-only mobile-back secondary" id="mobile-back">← Назад к кампаниям</button>
           <div id="empty-selection" class="empty-large">
             <div class="empty-icon">▦</div><h2>Выберите кампанию</h2>
             <p>Здесь появятся варианты Push и Email, настройки включения и готовый результат для Mindbox.</p>
@@ -376,6 +385,18 @@ panel.addEventListener('wheel',e=>{if(e.ctrlKey||e.defaultPrevented||!matchMedia
 let node=e.target instanceof Element?e.target:null;
 while(node&&node!==panel){const style=getComputedStyle(node);if(/auto|scroll/.test(style.overflowY)&&node.scrollHeight>node.clientHeight+1){const can=e.deltaY>0?node.scrollTop+node.clientHeight<node.scrollHeight-1:node.scrollTop>1;if(can)return;}node=node.parentElement;}
 if(!e.cancelable)return;const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?panel.clientHeight:1);panel.scrollTop+=delta;e.preventDefault();},{passive:false});})();
+</script>
+
+<script>
+(()=>{const app=document.getElementById('app'),mq=matchMedia('(max-width:899px)'),detail=document.getElementById('campaign-detail'),menu=document.getElementById('mobile-menu'),actions=document.getElementById('mobile-actions');let listY=0;
+function closeMenu(){app.classList.remove('mobile-menu-open');menu.setAttribute('aria-expanded','false')}
+function closeActions(){app.classList.remove('mobile-actions-open');actions.setAttribute('aria-expanded','false')}
+function back(restore=true){app.classList.remove('mobile-detail');actions.style.removeProperty('visibility');if(mq.matches&&restore)requestAnimationFrame(()=>window.scrollTo(0,listY))}
+function openDetail(){if(!mq.matches||detail.classList.contains('hidden'))return;app.classList.add('mobile-detail');closeActions();actions.style.visibility='hidden';window.scrollTo(0,0)}
+menu.addEventListener('click',()=>{const on=app.classList.toggle('mobile-menu-open');menu.setAttribute('aria-expanded',String(on))});app.querySelector('.mobile-menu-close').addEventListener('click',closeMenu);app.querySelector('.mobile-shade').addEventListener('click',closeMenu);actions.addEventListener('click',()=>{const on=app.classList.toggle('mobile-actions-open');actions.setAttribute('aria-expanded',String(on))});document.getElementById('mobile-back').addEventListener('click',()=>back());
+app.addEventListener('click',e=>{if(!mq.matches)return;const t=e.target;if(!(t instanceof Element))return;if(t.closest('.campaign-row')){listY=window.scrollY;requestAnimationFrame(openDetail)}if(t.closest('[data-workspace]')){closeMenu();back(false);listY=0;window.scrollTo(0,0)}if(t.closest('#logout')){closeMenu();back(false);closeActions()}} ,true);
+new MutationObserver(()=>{if(detail.classList.contains('hidden'))back(false);else if(mq.matches&&!app.classList.contains('mobile-detail')&&document.activeElement?.closest('#add-campaign'))openDetail()}).observe(detail,{attributes:true,attributeFilter:['class']});
+mq.addEventListener('change',()=>{closeMenu();closeActions();back(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});})();
 </script>
 </body>
 </html>
