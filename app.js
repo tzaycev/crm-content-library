@@ -143,8 +143,58 @@ function setLoggedIn(user) {
   $("user-email").textContent = user.email || "Пользователь";
 }
 
+let passwordMode = 'change';
+let recoveryPending = false;
+const recoveryLink = new URLSearchParams(location.search).get('reset') === '1';
+const passwordDialog = $('password-dialog');
+function openPassword(mode) {
+  passwordMode=mode;
+  $('password-form').reset(); $('pw-message').textContent='';
+  $('password-heading').textContent=mode==='forgot'?'Восстановление пароля':mode==='recovery'?'Установите новый пароль':'Изменение пароля';
+  for(const [row,input,visible] of [['pw-email-row','pw-email',mode==='forgot'],['pw-current-row','pw-current',mode==='change'],['pw-new-row','pw-new',mode!=='forgot'],['pw-repeat-row','pw-repeat',mode!=='forgot']]) {
+    $(row).style.display=visible?'':'none'; $(input).disabled=!visible; $(input).required=visible;
+  }
+  $('pw-email').value=$('email').value;
+  $('pw-submit').textContent=mode==='forgot'?'Отправить ссылку':'Сохранить пароль';
+  $('pw-submit').disabled=false; $('pw-cancel').disabled=false;
+  if(!passwordDialog.open)passwordDialog.showModal();
+}
+$('forgot-password').onclick=()=>openPassword('forgot');
+$('change-password').onclick=()=>openPassword('change');
+async function cancelPassword(){if($('pw-submit').disabled)return;passwordDialog.close();$('password-form').reset();if(passwordMode==='recovery'){await supabase.auth.signOut();location.replace(location.pathname);}}
+$('pw-cancel').onclick=cancelPassword;
+passwordDialog.addEventListener('cancel',e=>{e.preventDefault();void cancelPassword();});
+$('password-form').onsubmit=async e=>{
+  e.preventDefault();const mode=passwordMode, msg=$('pw-message');msg.textContent='';
+  $('pw-submit').disabled=true;$('pw-cancel').disabled=true;
+  try {
+    if(mode==='forgot'){
+      const redirectTo=new URL(location.pathname,location.origin);redirectTo.searchParams.set('reset','1');
+      const {error}=await supabase.auth.resetPasswordForEmail($('pw-email').value.trim(),{redirectTo:redirectTo.href});
+      if(error)throw error;
+      msg.textContent='Если учётная запись существует, на почту будет отправлена ссылка. Проверьте также папку Спам.';return;
+    }
+    const password=$('pw-new').value;
+    if(password.length<8||password!==$('pw-repeat').value)throw new Error('Пароли должны совпадать и содержать минимум 8 символов.');
+    if(mode==='change'){
+      const {data:{user},error:ue}=await supabase.auth.getUser();if(ue||!user?.email)throw new Error('Войдите заново.');
+      const {error}=await supabase.auth.signInWithPassword({email:user.email,password:$('pw-current').value});if(error)throw new Error('Не удалось подтвердить текущий пароль.');
+    }
+    const {error}=await supabase.auth.updateUser({password});if(error)throw error;
+    $('password-form').reset();passwordDialog.close();
+    if(mode==='recovery'){await supabase.auth.signOut();location.replace(location.pathname);return;}
+    toast('Пароль успешно изменён');
+  }catch(err){msg.textContent=err.message||'Не удалось выполнить операцию.';}
+  finally{$('pw-submit').disabled=false;$('pw-cancel').disabled=false;}
+};
+supabase.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){recoveryPending=true;setTimeout(()=>{ $('app').classList.add('hidden');$('login-screen').classList.remove('hidden');openPassword('recovery');},0);}});
 async function checkSession() {
   const { data: { session } } = await supabase.auth.getSession();
+  if (recoveryPending || recoveryLink) {
+    if(recoveryPending && session?.user && !new URLSearchParams(location.hash.slice(1)).has("error")) openPassword("recovery");
+    else $("login-error").textContent="Ссылка восстановления недействительна или истекла. Запросите новую.";
+    return;
+  }
   if (session?.user) {
     setLoggedIn(session.user);
     await loadCampaigns();
