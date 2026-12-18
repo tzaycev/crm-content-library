@@ -1723,15 +1723,44 @@ $('profile-open').onclick=()=>{
  $('profile-workspaces').innerHTML=tags(access.workspaces);$('profile-dialog').showModal();
 };
 $('profile-password').onclick=()=>{$('profile-dialog').close();openPassword('change');};
+let adminReady=false;
 async function adminCall(body){
  if(!canAdmin())throw Error('Нет прав администратора.');
- const {data,error}=await supabase.functions.invoke('cvm-admin',{body});
- if(error){
-  let reason;try{reason=(await error.context.json()).error;}catch{}
-  throw Error(reason||'Нет ответа от cvm-admin. Проверьте публикацию функции и войдите заново.');
+ const read=body.action==='list';
+ const verify=read?'':' Обновите список и проверьте результат перед повтором.';
+ for(let attempt=0;attempt<2;attempt++){
+  let session;
+  try{
+   const result=await (attempt?supabase.auth.refreshSession():supabase.auth.getSession());
+   session=result.data?.session;
+   if(result.error||!session?.access_token||session.user?.id!==currentUser?.id)throw Error();
+  }catch{throw Error('Не удалось подтвердить сессию. Выйдите из CVM Hub и войдите снова.');}
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),30000);
+  let response,data;
+  try{
+   response=await fetch(SUPABASE_URL.replace(/\/+$/,'')+'/functions/v1/cvm-admin',{
+    method:'POST',redirect:'error',cache:'no-store',credentials:'omit',signal:controller.signal,
+    headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+    body:JSON.stringify(body)
+   });
+   try{data=await response.json();}catch{data=null;}
+  }catch{
+   throw Error((controller.signal.aborted?'cvm-admin не ответила за 30 секунд.':'Нет соединения с cvm-admin. Проверьте сеть, публикацию функции и разрешённый адрес сайта (CORS).')+verify);
+  }finally{clearTimeout(timer);}
+  const status=response.status;
+  if(status===401&&read&&!attempt)continue;
+  if(response.ok&&data?.ok===true&&(!read||Array.isArray(data.users)))return data;
+  let reason;
+  if(status===401)reason=/jwt|invalid token|protected header/i.test(data?.message||'')?
+   'Supabase отклонил токен. Проверьте настройку Verify JWT в cvm-admin по инструкции.':'Сессия не принята. Войдите заново и проверьте авторизацию cvm-admin.';
+  else if(status===404)reason='Функция cvm-admin не найдена. Проверьте проект и имя функции в Supabase → Edge Functions.';
+  else if(typeof data?.error==='string'&&data.ok===false)reason=data.error;
+  else if(status===403)reason='Доступ запрещён. Проверьте роль и адрес сайта.';
+  else if(status===429)reason='Слишком много запросов. Подождите перед повтором.';
+  else reason='Проверьте Supabase → Edge Functions → cvm-admin → Logs.'+verify;
+  throw Error('cvm-admin · HTTP '+status+' · '+reason);
  }
- if(!data?.ok)throw Error(data?.error||'Операция не подтверждена.');
- return data;
 }
 function stateOf(u){return u.blocked?'blocked':u.role==='none'?'none':!u.confirmed_at?'invited':'active';}
 function manageable(u){return u.id!==currentUser.id&&u.role!=='owner'&&(u.role!=='admin'||access.role==='owner');}
@@ -1751,16 +1780,16 @@ function drawUsers(){
 function setBusy(on){
  adminBusy=on;
  for(const id of ['admin-add','admin-save','admin-refresh','admin-close','admin-editor-close','admin-confirm-cancel','admin-confirm-go'])$(id).disabled=on;
- $('admin-list').inert=on;
+ $('admin-add').disabled=on||!adminReady; $('admin-list').inert=on;
 }
 function closeEditor(){
  editing=null;$('admin-editor').hidden=true;$('admin-layout').classList.remove('has-editor');
  $('admin-temp').value='';$('admin-temp').type='password';$('admin-reveal').textContent='Показать';
 }
 async function refreshUsers(message=''){
- setBusy(true);$('admin-status').textContent='Загружаем пользователей…';
+ adminReady=false;setBusy(true);$('admin-status').textContent='Загружаем пользователей…';
  try{
-  adminUsers=(await adminCall({action:'list'})).users;drawUsers();$('admin-status').textContent=message||'Права действуют во всех выбранных проектах.';
+  adminUsers=(await adminCall({action:'list'})).users;drawUsers();adminReady=true;$('admin-status').textContent=message||'Права действуют во всех выбранных проектах.';
  }catch(e){adminUsers=[];$('admin-list').replaceChildren();$('admin-stats').replaceChildren();$('admin-status').textContent=message+' '+e.message;}
  finally{setBusy(false);}
 }
@@ -1815,7 +1844,13 @@ $('admin-form').onsubmit=async e=>{
  }
  if(body.role==='admin'&&editing?.role!=='admin'&&!confirm('Предоставить доступ ко всем проектам и управлению сотрудниками?'))return;
  setBusy(true);$('admin-form-error').textContent='';
- try{const r=await adminCall(body);closeEditor();$('admin-search').value='';$('admin-filter').value='all';await refreshUsers(r.message);}
+ try{
+  if(body.action==='create'){
+   const existing=(await adminCall({action:'list'})).users;
+   if(existing.some(u=>u.email?.trim().toLowerCase()===body.email.toLowerCase()))
+    throw Error('Этот email уже есть в Supabase. Закройте форму, обновите список и откройте права сотрудника.');
+  }
+  const r=await adminCall(body);closeEditor();$('admin-search').value='';$('admin-filter').value='all';await refreshUsers(r.message);}
  catch(err){$('admin-form-error').textContent=err.message;}
  finally{setBusy(false);}
 };
