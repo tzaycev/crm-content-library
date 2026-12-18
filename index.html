@@ -111,8 +111,6 @@ html,body{max-width:100%;overflow-x:hidden}#app:not(.hidden){display:block;min-h
 
 .campaign-more{flex:0 0 30px;width:30px;min-width:30px;padding:4px!important;border:0;background:transparent;color:#68738c;font-size:23px;line-height:1.2;border-radius:8px;cursor:pointer}.campaign-more:hover{background:#e8eaf2}.campaign-more:disabled{opacity:.35;cursor:default}.danger-action:not(:disabled){color:#b42335!important;background:#fce8e8!important}.delete-list{max-height:180px;overflow:auto;padding-left:22px;overflow-wrap:anywhere}.delete-dialog .dialog-form{width:min(440px,calc(100vw - 32px));min-width:0;box-sizing:border-box}.delete-dialog .dialog-form button{min-height:40px}.delete-dialog .danger-action{color:#fff!important;background:#b42335!important}.delete-dialog .danger-action:disabled{opacity:.45}.delete-dialog label[hidden]{display:none!important}.delete-dialog .delete-ack-line{display:flex;align-items:flex-start;gap:8px}.delete-dialog .delete-ack-line input{width:18px;height:18px;flex:none}.delete-dialog .dialog-actions{display:flex;justify-content:flex-end;gap:8px}.delete-dialog .action-stack{display:grid;gap:8px}@media(max-width:899px){.campaign-more{min-height:44px;flex-basis:40px;width:40px}}
 /* Smart Diagnostics 5.3.0 */
-.diag-nav{display:flex;align-items:center;gap:8px;margin:12px 0 0;text-align:left}
-.diag-nav .diag-icon{font-size:18px;line-height:1;flex:none}
 .diag-list-badge{font-size:10px;font-weight:600;white-space:normal;display:inline-flex!important;align-items:center;gap:4px;line-height:1.35;margin-top:3px}
 .diag-list-badge[data-state=ready]{color:#16815a}.diag-list-badge[data-state=warning]{color:#a9600d}.diag-list-badge[data-state=error]{color:#b42335}
 .diag-window{position:fixed;inset:0;width:min(1080px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 40px);margin:auto!important;padding:0!important;border:1px solid #dfe3ea;border-radius:16px;background:#fff;color:#20283d;box-sizing:border-box;box-shadow:0 24px 80px #17223b40;overflow:auto}
@@ -230,6 +228,10 @@ button.diag-kpi{cursor:pointer;font:inherit}
 #diag-return[hidden]{display:none!important}
 @media(max-width:899px){#diag-return{top:60px}#app .content-panel:has(#diag-return:not([hidden])) #mobile-back{display:none!important}}
 @media(max-width:650px){#diagnostics-dialog .diag-toolbar label:has(select){flex:1 1 100%}#diagnostics-dialog .diag-header p{display:none}.diag-new-tab{min-height:44px}}
+#app #admin-open[hidden]{display:none!important}
+#app #admin-open{margin:0;gap:10px}
+#app #diagnostics-open,#app #diag-one{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+#app :is(#admin-open,#diagnostics-open,#diag-one) svg{flex:none;pointer-events:none}
 </style>
 </head>
 <body>
@@ -260,14 +262,13 @@ button.diag-kpi{cursor:pointer;font:inherit}
 <button class="nav-item " data-workspace="kz" hidden>🇰🇿 Казахстан</button>
 <button class="nav-item " data-workspace="zoo" hidden>🦖 Зоозавр</button>
 <button class="nav-item " data-workspace="by" hidden>🇧🇾 Беларусь</button>
-      <button id="admin-open" type="button" class="nav-item admin-nav" hidden><span aria-hidden="true">⚿</span><span>Панель администратора</span></button>
-      <button id="diagnostics-open" type="button" class="nav-item diag-nav"><span aria-hidden="true" class="diag-icon">◈</span><span>Диагностика</span></button>
       <div id="cvm-tree" aria-hidden="true"><svg viewBox="0 0 100 118" width="100%" height="100%"><rect x="44" y="98" width="12" height="15" rx="2" fill="#986342"/><path d="M50 12 20 52H34L12 78H28L4 103H96L72 78H88L66 52H80Z" fill="#237653"/><path d="M50 12 50 103H96L72 78H88L66 52H80Z" fill="#185a45"/><path d="M50 2 53 9 61 10 55 15 57 23 50 19 43 23 45 15 39 10 47 9Z" fill="#ffd36b"/><path d="M29 48Q50 64 72 51M19 76Q50 94 82 77" fill="none" stroke="#e9c775" stroke-width="2"/><circle class="tree-light" cx="49" cy="33" r="3.5" fill="#ff7777" style="color:#ff7777;--delay:-0.00s"/><circle class="tree-light" cx="34" cy="48" r="3.5" fill="#ffd36b" style="color:#ffd36b;--delay:-0.43s"/><circle class="tree-light" cx="63" cy="51" r="3.5" fill="#69d9a1" style="color:#69d9a1;--delay:-0.86s"/><circle class="tree-light" cx="46" cy="65" r="3.5" fill="#83c8ff" style="color:#83c8ff;--delay:-1.29s"/><circle class="tree-light" cx="25" cy="78" r="3.5" fill="#d9a2ff" style="color:#d9a2ff;--delay:-1.72s"/><circle class="tree-light" cx="73" cy="78" r="3.5" fill="#ff7777" style="color:#ff7777;--delay:-2.15s"/><circle class="tree-light" cx="39" cy="91" r="3.5" fill="#ffd36b" style="color:#ffd36b;--delay:-2.58s"/><circle class="tree-light" cx="61" cy="94" r="3.5" fill="#69d9a1" style="color:#69d9a1;--delay:-3.01s"/></svg></div>
       <div class="sidebar-bottom">
 
 
         <div class="user-chip"><span class="avatar">●</span><span id="user-email">Пользователь</span></div>
         <span id="access-role" hidden></span>
+        <button id="admin-open" type="button" class="nav-item admin-nav" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3.5 5.5V11c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5.5Z M8.5 11.5l2.5 2.5 4.5-5"/></svg><span>Панель администратора</span></button>
         <button id="profile-open" type="button" class="nav-item">● <span>Личный кабинет</span></button>
         <button id="change-password" type="button" class="nav-item">⚿ <span>Изменить пароль</span></button>
         <button id="logout" class="nav-item">↪ <span>Выйти</span></button>
@@ -277,8 +278,8 @@ button.diag-kpi{cursor:pointer;font:inherit}
 
     <main class="main"><div class="mobile-only mobile-nav"><button type="button" class="secondary" id="mobile-menu" aria-controls="mobile-sidebar" aria-expanded="false">☰ Меню</button><strong>CVM Hub</strong><button type="button" class="secondary" id="mobile-actions" aria-expanded="false">Действия ▾</button></div>
       <header class="topbar">
-        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.18-5.4.1</small></div>
-        <div class="topbar-actions"><button id="batch-start" class="primary" disabled>↻ Обновить выбранные (0)</button><button id="delete-selected" class="secondary danger-action" type="button" disabled>Удалить выбранные (0)</button><button id="history-open" class="secondary" type="button">История обновлений</button><button id="themes-open" class="secondary" type="button">Управление тематиками</button><button id="import-campaigns" class="secondary" type="button">↓ Импорт из Excel</button><button id="export-campaigns" class="secondary" type="button">↑ Экспорт раздела</button><button id="export-all-workspaces" class="secondary" type="button">↑ Экспорт всей базы</button><button id="add-campaign" class="primary">＋ Новая кампания</button></div>
+        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.18-5.4.2</small></div>
+        <div class="topbar-actions"><button id="batch-start" class="primary" disabled>↻ Обновить выбранные (0)</button><button id="delete-selected" class="secondary danger-action" type="button" disabled>Удалить выбранные (0)</button><button id="history-open" class="secondary" type="button">История обновлений</button><button id="themes-open" class="secondary" type="button">Управление тематиками</button><button id="diagnostics-open" type="button" class="secondary"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><span>Диагностика</span></button><button id="import-campaigns" class="secondary" type="button">↓ Импорт из Excel</button><button id="export-campaigns" class="secondary" type="button">↑ Экспорт раздела</button><button id="export-all-workspaces" class="secondary" type="button">↑ Экспорт всей базы</button><button id="add-campaign" class="primary">＋ Новая кампания</button></div>
         <button id="repair-emoji" class="secondary" type="button">Восстановить эмодзи из Excel</button><input id="repair-file" type="file" accept=".xlsx" hidden><input id="import-file" type="file" accept=".xlsx,.xls,.csv" hidden>
       </header>
 
@@ -310,7 +311,7 @@ button.diag-kpi{cursor:pointer;font:inherit}
                   <span><strong>Участвует в ротации</strong><small id="rotation-setting-status">Выключено</small></span>
                   <span class="switch"><input id="campaign-rotation-toggle" type="checkbox"><span class="switch-slider"></span></span>
                 </label>
-                <button id="diag-one" type="button" class="secondary">◈ Проверить</button><button id="edit-campaign" class="secondary">Настройки</button>
+                <button id="diag-one" type="button" class="secondary"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><span>Проверить</span></button><button id="edit-campaign" class="secondary">Настройки</button>
               </div>
             </div>
             <div class="tabs">
@@ -591,7 +592,7 @@ button.diag-kpi{cursor:pointer;font:inherit}
       <div class="dialog-actions"><button type="button" id="profile-password" class="primary">Изменить пароль</button><button type="button" class="secondary" data-close="profile-dialog">Закрыть</button></div>
     </div>
   </dialog>
-  <script type="module" src="app.js?v=20261218-5.4.1"></script>
+  <script type="module" src="app.js?v=20261218-5.4.2"></script>
   <div id="cvm-garland" aria-hidden="true"><i style="--bulb:#ff7777;--delay:-0.00s"></i><i style="--bulb:#ffd36b;--delay:-0.24s"></i><i style="--bulb:#69d9a1;--delay:-0.48s"></i><i style="--bulb:#83c8ff;--delay:-0.72s"></i><i style="--bulb:#d9a2ff;--delay:-0.96s"></i><i style="--bulb:#ff7777;--delay:-1.20s"></i><i style="--bulb:#ffd36b;--delay:-1.44s"></i><i style="--bulb:#69d9a1;--delay:-1.68s"></i><i style="--bulb:#83c8ff;--delay:-1.92s"></i><i style="--bulb:#d9a2ff;--delay:-2.16s"></i><i style="--bulb:#ff7777;--delay:-2.40s"></i><i style="--bulb:#ffd36b;--delay:-2.64s"></i><i style="--bulb:#69d9a1;--delay:-2.88s"></i><i style="--bulb:#83c8ff;--delay:-3.12s"></i><i style="--bulb:#d9a2ff;--delay:-3.36s"></i><i style="--bulb:#ff7777;--delay:-3.60s"></i><i style="--bulb:#ffd36b;--delay:-3.84s"></i><i style="--bulb:#69d9a1;--delay:-4.08s"></i><i style="--bulb:#83c8ff;--delay:-4.32s"></i><i style="--bulb:#d9a2ff;--delay:-4.56s"></i><i style="--bulb:#ff7777;--delay:-4.80s"></i><i style="--bulb:#ffd36b;--delay:-5.04s"></i><i style="--bulb:#69d9a1;--delay:-5.28s"></i><i style="--bulb:#83c8ff;--delay:-5.52s"></i><i style="--bulb:#d9a2ff;--delay:-5.76s"></i><i style="--bulb:#ff7777;--delay:-6.00s"></i><i style="--bulb:#ffd36b;--delay:-6.24s"></i><i style="--bulb:#69d9a1;--delay:-6.48s"></i><i style="--bulb:#83c8ff;--delay:-6.72s"></i><i style="--bulb:#d9a2ff;--delay:-6.96s"></i><i style="--bulb:#ff7777;--delay:-7.20s"></i><i style="--bulb:#ffd36b;--delay:-7.44s"></i></div>
   <div id="cvm-snow" aria-hidden="true"></div>
 <script>
