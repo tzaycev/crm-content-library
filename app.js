@@ -641,6 +641,7 @@ $("campaign-form").addEventListener("submit", async (e) => {
     return;
   }
 
+  signalEdit();
   $("campaign-dialog").close();
   await loadCampaigns();
   if (data) await selectCampaign(data.id);
@@ -707,7 +708,7 @@ $("item-form").addEventListener("submit", async (e) => {
     email_body: channel === "email" ? $("item-email-body").value.trim() : "",
     // Колонка themes в Supabase имеет тип text — сохраняем JSON-строку.
     themes: JSON.stringify(selectedThemes),
-    enabled: true,
+    enabled: id ? (items.find(i=>i.id===id)?.enabled ?? false) : true,
     sort_order: id
       ? (items.find(i => i.id === id)?.sort_order || items.filter(i => i.channel === channel).length + 1)
       : items.filter(i => i.channel === channel).length + 1
@@ -728,6 +729,7 @@ $("item-form").addEventListener("submit", async (e) => {
     return;
   }
 
+  signalEdit();
   $("item-dialog").close();
   diagInvalidate(selectedCampaign?.id);
   await loadItems();
@@ -1445,30 +1447,123 @@ function diagRenderResults(){
     const state=Diagnostics.summarize(r.shown);
     return '<details class="diag-result" data-campaign="'+escapeHtml(c.id)+'"><summary><div class="diag-result-main"><strong>№ '+escapeHtml(c.campaign_code)+' · '+escapeHtml(c.name||c.category||'Без названия')+'</strong><span class="diag-caption">'+escapeHtml(workspaces[c.workspace]||c.workspace)+' · '+(c.rotation_enabled?'Активна':'Неактивна')+' · '+r.counts.push+' Push / '+r.counts.email+' Email / '+r.counts.banners+' баннеров</span><span class="diag-caption">Ошибки: '+errors+' · Предупреждения: '+warnings+'</span></div><span class="diag-pill" data-state="'+state+'">'+diagStatusText[state]+'</span></summary><div class="diag-issue-list"><button type="button" class="secondary diag-result-open">Открыть кампанию</button>'+ (r.shown.length?r.shown.map(x=>diagIssueMarkup(x)).join(''):'<p class="muted">Проблем не найдено по выбранным правилам.</p>')+'</div></details>';
   }).join(''):'<div class="empty-state">Кампании по выбранному фильтру не найдены.</div>';
+  diagAddLinks();
 }
-async function diagGoToCampaign(id,kind='',channel='',record=''){
-  if(rotationBusy||deleteBusy)return toast('Дождитесь окончания операции.');
-  const result=diagResults.find(r=>r.campaign.id===id);if(!result)return;
-  $('diagnostics-dialog').close();diagCloseMobileMenu();
-  if(result.campaign.workspace!==workspace)await switchWorkspace(result.campaign.workspace);
-  if(!campaigns.some(c=>c.id===id))return toast('Кампания больше не найдена. Повторите диагностику.');
-  await selectCampaign(id);
-  if(selectedCampaign?.id!==id)return;
+function routeAllowed(k){return canUse(k);}
+// Stable links use database IDs, never the displayed variant number or credentials.
+let diagReturn=null, diagNavigating=false, diagRefreshToken=0;
+function diagLink(c,kind='',channel='',record=''){
+ const url=new URL(location.pathname,location.origin);
+ url.searchParams.set('project',c.workspace);
+ url.searchParams.set('campaign',c.id);
+ if(kind)url.searchParams.set('view',kind);
+ if(channel)url.searchParams.set('channel',channel);
+ if(record)url.searchParams.set('record',record);
+ return url.href;
+}
+function diagAddLinks(){
+ for(const b of $('diag-results').querySelectorAll('button.diag-fix,button.diag-result-open')){
+  const id=b.closest('[data-campaign]').dataset.campaign;
+  const c=diagResults.find(r=>String(r.campaign.id)===id)?.campaign;if(!c)continue;
+  const a=document.createElement('a');a.className='diag-new-tab';a.target='_blank';a.rel='noopener noreferrer';
+  a.href=diagLink(c,b.dataset.kind,b.dataset.channel,b.dataset.record);
+  a.textContent='В новой вкладке ↗';a.setAttribute('aria-label',b.textContent+' № '+c.campaign_code+' в новой вкладке');
+  const group=document.createElement('div');group.className='diag-links';b.before(group);group.append(b,a);
+ }
+}
+function rememberResults(){
+ const d=$('diagnostics-dialog'),list=[...$('diag-results').querySelectorAll('details[data-campaign]')];
+ const top=d.getBoundingClientRect().top;
+ const first=list.find(x=>x.getBoundingClientRect().bottom>top+12);
+ return {y:d.scrollTop,open:list.filter(x=>x.open).map(x=>x.dataset.campaign),anchor:first?.dataset.campaign,delta:first?first.getBoundingClientRect().top-top:0};
+}
+function restoreResults(saved){
+ const d=$('diagnostics-dialog');if(!d.open)return;
+ const list=[...$('diag-results').querySelectorAll('details[data-campaign]')];
+ list.forEach(x=>x.open=saved.open.includes(x.dataset.campaign));
+ const anchor=list.find(x=>x.dataset.campaign===saved.anchor);
+ d.scrollTop=saved.y;
+ if(anchor)d.scrollTop+=anchor.getBoundingClientRect().top-d.getBoundingClientRect().top-saved.delta;
+}
+async function recheckResults(){
+ const d=$('diagnostics-dialog'),snap=diagSnapshot,token=++diagRefreshToken;
+ if(!d.open||!snap)return;
+ const ids=['one','selected'].includes(snap.scope)?diagResults.map(r=>r.campaign.id):null;
+ try{
+  const data=await diagLoadData(snap.space,ids,snap.scope==='all');
+  if(!d.open||snap!==diagSnapshot||token!==diagRefreshToken)return;
+  const position=rememberResults();
+  diagResults=Diagnostics.scanAll(data.cs,data.ci,data.bs,data.themeByWorkspace,snap.settings);
+  snap.at=new Date().toISOString();
+  const counts={all:diagResults.length,ready:0,warning:0,error:0};
+  for(const r of diagResults){counts[r.status]++;diagBadgeCache.set(r.campaign.id,{status:r.status,at:snap.at});}
+  $('diag-stats').innerHTML=diagCountMarkup(counts);
+  $('diag-progress-label').textContent='Проверено: '+counts.all+' кампаний · '+data.ci.length+' вариантов · '+data.bs.length+' баннеров · '+new Date(snap.at).toLocaleString('ru-RU');
+  $('diag-export').disabled=!counts.all;
+  diagRenderResults();restoreResults(position);renderCampaigns();
+ }catch(e){if(d.open&&snap===diagSnapshot&&token===diagRefreshToken)$('diag-progress-label').textContent='Показаны прежние результаты. Обновить не удалось. '+e.message;}
+}
+function returnToResults(){
+ const saved=diagReturn;diagReturn=null;$('diag-return').hidden=true;
+ if(!saved||!diagSnapshot)return;
+ const d=$('diagnostics-dialog');if(!d.open)d.showModal();
+ restoreResults(saved);void recheckResults();
+}
+$('diag-back').onclick=returnToResults;
+$('diag-dismiss').onclick=()=>{diagReturn=null;$('diag-return').hidden=true;};
+$('mobile-back').addEventListener('click',()=>{if(diagReturn)returnToResults();});
+for(const key of ['item-dialog','campaign-dialog']){
+ $(key).addEventListener('close',()=>{if(diagReturn)returnToResults();});
+}
+function signalEdit(){
+ try{localStorage.setItem('cvm-hub-edited',crypto.randomUUID());}catch{}
+}
+window.addEventListener('storage',e=>{if(e.key==='cvm-hub-edited'&&$('diagnostics-dialog').open)void recheckResults();});
+async function openHubRoute(id,space,kind='',channel='',record='',fromResults=false){
+ if(rotationBusy||deleteBusy||diagNavigating)return;
+ if(!Object.hasOwn(workspaces,space)||!routeAllowed(space))return toast('Нет доступа к проекту.');
+ diagNavigating=true;
+ const modal=kind==='item'||kind==='campaign';
+ try{
+  if(fromResults){
+   diagReturn=rememberResults();
+   if(!modal)$('diagnostics-dialog').close();
+  }
+  diagCloseMobileMenu();
+  if(space!==workspace)await switchWorkspace(space);
+  if(workspace!==space||!campaigns.some(c=>c.id===id))throw Error('Кампания недоступна или удалена.');
+  items=[];emailBanners=[];await selectCampaign(id);
+  if(selectedCampaign?.id!==id||workspace!==space)throw Error('Выбор кампании изменился.');
   if(window.innerWidth<900){$('app').classList.add('mobile-detail');$('mobile-actions').style.visibility='hidden';window.scrollTo(0,0);}
+  if(fromResults&&!modal)$('diag-return').hidden=false;
   if(kind==='campaign'){openCampaignEditor(selectedCampaign);return;}
   if(kind==='item'){
-    const item=items.find(i=>i.id===record&&i.campaign_id===id);
-    if(!item)return toast('Вариант не найден. Повторите диагностику.');
-    document.querySelector('.tab[data-channel="'+item.channel+'"]')?.click();openItemEditor(item.id);return;
+   const item=items.find(i=>i.id===record&&i.campaign_id===id);
+   if(!item||!['push','email'].includes(item.channel))throw Error('Вариант недоступен или удалён.');
+   document.querySelector('.tab[data-channel="'+item.channel+'"]')?.click();openItemEditor(item.id);return;
   }
   if(kind==='banner'||kind==='channel'){
-    const ch=kind==='banner'||channel==='email'?'email':'push';
-    document.querySelector('.tab[data-channel="'+ch+'"]')?.click();
-    if(kind==='banner'){
-      const input=[...document.querySelectorAll('[data-banner-active]')].find(x=>x.dataset.bannerActive===record);
-      (input?.closest('.email-banner-row')||$('email-banners-list')).scrollIntoView({block:'center'});
-    }
+   const ch=kind==='banner'||channel==='email'?'email':'push';
+   document.querySelector('.tab[data-channel="'+ch+'"]')?.click();
+   if(kind==='banner'){
+    const input=[...document.querySelectorAll('[data-banner-active]')].find(x=>x.dataset.bannerActive===record);
+    (input?.closest('.email-banner-row')||$('email-banners-list')).scrollIntoView({block:'center'});
+   }
   }
+ }catch(e){
+  if(fromResults&&diagReturn){returnToResults();$('diag-progress-label').textContent=e.message;}else toast(e.message);
+ }finally{diagNavigating=false;}
+}
+async function routeAfterLogin(){
+ const q=new URLSearchParams(location.search);
+ if(!q.has('campaign')||!q.has('project'))return;
+ const view=q.get('view')||'';
+ if(!['','item','campaign','channel','banner'].includes(view))return;
+ await openHubRoute(q.get('campaign'),q.get('project'),view,q.get('channel')||'',q.get('record')||'');
+}
+function diagGoToCampaign(id,kind='',channel='',record=''){
+ const c=diagResults.find(r=>r.campaign.id===id)?.campaign;
+ if(c)return openHubRoute(id,c.workspace,kind,channel,record,true);
 }
 $('diag-results').addEventListener('click',e=>{
   const button=e.target.closest('button.diag-fix,button.diag-result-open');if(!button)return;
@@ -1500,6 +1595,7 @@ async function diagScan(){
   finally{if(scan===diagSequence){$('diag-progress').hidden=true;$('diag-scan').disabled=false;$('diag-scope').disabled=false;}}
 }
 function diagOpen(scope='workspace'){
+  diagReturn=null;$('diag-return').hidden=true;
   if(rotationBusy||deleteBusy)return toast('Дождитесь окончания операции.');
   diagCloseMobileMenu();$('diag-scope').value=scope;
   $('diag-settings').hidden=true;$('diag-settings-toggle').setAttribute('aria-expanded','false');
@@ -1598,7 +1694,7 @@ async function enterHub(user){
   $('access-role').hidden=false;$('access-role').textContent=roleNames[access.role];
   $('export-all-workspaces').textContent='↑ Экспорт доступных проектов';
   const opt=$('diag-scope').querySelector('option[value="all"]');if(opt)opt.textContent='Все доступные пространства';
-  setLoggedIn(user);$('password').value='';await loadCampaigns();
+  setLoggedIn(user);$('password').value='';await loadCampaigns();await routeAfterLogin();
  }catch(e){$('login-error').textContent=e.message;}
 }
 let checking=false;
