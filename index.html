@@ -175,6 +175,46 @@ button.diag-kpi{cursor:pointer;font:inherit}
 .diag-preflight-actions p{font-size:12px}
 .diag-window [hidden]{display:none!important}
 @media(max-width:650px){.diag-window{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:12px}.diag-shell{padding:14px;gap:12px}.diag-header h2{font-size:19px}.diag-kpis,.diag-limits{grid-template-columns:repeat(2,minmax(0,1fr))}.diag-toolbar label{flex:1 1 140px}.diag-toolbar button{flex:1 1 130px;min-height:44px}.diag-result>summary{flex-wrap:wrap;gap:8px;padding:11px}.diag-result-main{flex-basis:100%}.diag-search{flex-basis:100%!important}}
+/* Admin Center 5.4.0 */
+#app .nav-item[hidden],#app [data-workspace][hidden],#app #access-role[hidden]{display:none!important}
+#app .admin-nav{display:flex;align-items:center;gap:8px;margin:6px 0 0;background:#ffffff0d}
+#app #access-role{display:inline-flex;font-size:11px;line-height:1.25;color:#cad3e9;background:#ffffff15;padding:5px 8px;border-radius:6px;margin:6px 0 8px;align-self:flex-start;max-width:100%;overflow-wrap:anywhere}
+.admin-window{width:min(1160px,calc(100vw - 32px))}
+.admin-window [hidden],.admin-confirm [hidden],.profile-window [hidden]{display:none!important}
+.admin-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.admin-layout.has-editor{grid-template-columns:minmax(0,1fr) minmax(280px,345px)}
+.admin-list{display:grid;gap:9px;min-width:0}
+.admin-user{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:start;gap:12px;padding:14px;border:1px solid #e4e7ed;border-radius:10px}
+.admin-avatar,.profile-avatar{display:grid;place-items:center;background:#eef0fa;color:#4956a0;width:38px;height:38px;border-radius:50%;font-weight:700;flex:none}
+.admin-person{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+.admin-person strong{font-size:15px}
+.admin-person .diag-caption{font-size:12px}
+.admin-tags{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.admin-tag{display:inline-flex;align-items:center;border:1px solid #e2e5eb;border-radius:6px;background:#f6f7fa;padding:4px 7px;font-size:12px;color:#4e586c;max-width:100%;overflow-wrap:anywhere}
+.admin-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;max-width:220px}
+.admin-actions button{font-size:12px;min-height:34px}
+.admin-window .diag-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.admin-editor{border:1px solid #dfe3ed;border-radius:12px;padding:16px;background:#f8f9fc;min-width:0;display:grid;gap:14px}
+.admin-editor h3,.profile-window h3{margin:0;font-size:16px}
+.admin-form{display:grid;gap:13px;min-width:0}
+.admin-form label,.admin-confirm label{display:grid;gap:5px;font-size:13px;font-weight:600;min-width:0}
+.admin-form input:not([type=checkbox]),.admin-form select,.admin-confirm input{height:40px;border:1px solid #dfe3ea;border-radius:8px;background:#fff;color:#252d46;min-width:0;width:100%;padding:8px 10px}
+.admin-form input:disabled{background:#e8ebf2;color:#697487}
+.admin-projects{display:grid;gap:11px;border:1px solid #dfe3ea;border-radius:9px;padding:13px;min-width:0}
+.admin-projects legend{font-weight:600;font-size:13px}
+.admin-projects label{display:flex;align-items:center;gap:7px;cursor:pointer;font-weight:500}
+.admin-projects input{width:18px!important;height:18px!important;flex:none;appearance:auto!important}
+.admin-register{display:grid;gap:10px}
+.admin-register #admin-temp-row{display:grid;gap:8px}
+.admin-password-actions{display:flex;gap:6px;flex-wrap:wrap}
+.admin-password-actions button{min-height:36px;font-size:12px}
+.admin-confirm,.profile-window{width:min(480px,calc(100vw - 32px))}
+.admin-confirm .dialog-actions,.profile-window .dialog-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.admin-confirm #admin-confirm-go.danger-action{background:#b42335;color:#fff!important}
+.profile-heading{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #e4e7ed;border-radius:10px}
+.profile-heading>div:last-child{min-width:0;display:grid;gap:5px;overflow-wrap:anywhere}
+.profile-avatar{width:56px;height:56px;font-size:24px}
+@media(max-width:850px){.admin-layout.has-editor{grid-template-columns:minmax(0,1fr)}.admin-layout.has-editor .admin-editor{order:-1}.admin-actions{max-width:none;grid-column:2;justify-content:flex-start}.admin-user{grid-template-columns:32px minmax(0,1fr);gap:10px}.admin-avatar{width:32px;height:32px}.admin-actions button{min-height:40px}.admin-window .diag-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -201,16 +241,19 @@ button.diag-kpi{cursor:pointer;font:inherit}
       <div class="sidebar-brand"><span class="brand-mark small">✳</span><div><strong>CVM Hub</strong><small>Communication workspace</small></div></div>
         <button id="cvm-winter-toggle" type="button" aria-pressed="false"><span aria-hidden="true">❄</span><span>Новогодний режим</span><span class="winter-switch" aria-hidden="true"></span></button>
       <div class="side-label">РАБОЧИЕ ПРОСТРАНСТВА</div>
-      <button class="nav-item active" data-workspace="ru">🇷🇺 Россия</button>
-<button class="nav-item " data-workspace="kz">🇰🇿 Казахстан</button>
-<button class="nav-item " data-workspace="zoo">🦖 Зоозавр</button>
-<button class="nav-item " data-workspace="by">🇧🇾 Беларусь</button>
+      <button class="nav-item active" data-workspace="ru" hidden>🇷🇺 Россия</button>
+<button class="nav-item " data-workspace="kz" hidden>🇰🇿 Казахстан</button>
+<button class="nav-item " data-workspace="zoo" hidden>🦖 Зоозавр</button>
+<button class="nav-item " data-workspace="by" hidden>🇧🇾 Беларусь</button>
+      <button id="admin-open" type="button" class="nav-item admin-nav" hidden><span aria-hidden="true">⚿</span><span>Панель администратора</span></button>
       <button id="diagnostics-open" type="button" class="nav-item diag-nav"><span aria-hidden="true" class="diag-icon">◈</span><span>Диагностика</span></button>
       <div id="cvm-tree" aria-hidden="true"><svg viewBox="0 0 100 118" width="100%" height="100%"><rect x="44" y="98" width="12" height="15" rx="2" fill="#986342"/><path d="M50 12 20 52H34L12 78H28L4 103H96L72 78H88L66 52H80Z" fill="#237653"/><path d="M50 12 50 103H96L72 78H88L66 52H80Z" fill="#185a45"/><path d="M50 2 53 9 61 10 55 15 57 23 50 19 43 23 45 15 39 10 47 9Z" fill="#ffd36b"/><path d="M29 48Q50 64 72 51M19 76Q50 94 82 77" fill="none" stroke="#e9c775" stroke-width="2"/><circle class="tree-light" cx="49" cy="33" r="3.5" fill="#ff7777" style="color:#ff7777;--delay:-0.00s"/><circle class="tree-light" cx="34" cy="48" r="3.5" fill="#ffd36b" style="color:#ffd36b;--delay:-0.43s"/><circle class="tree-light" cx="63" cy="51" r="3.5" fill="#69d9a1" style="color:#69d9a1;--delay:-0.86s"/><circle class="tree-light" cx="46" cy="65" r="3.5" fill="#83c8ff" style="color:#83c8ff;--delay:-1.29s"/><circle class="tree-light" cx="25" cy="78" r="3.5" fill="#d9a2ff" style="color:#d9a2ff;--delay:-1.72s"/><circle class="tree-light" cx="73" cy="78" r="3.5" fill="#ff7777" style="color:#ff7777;--delay:-2.15s"/><circle class="tree-light" cx="39" cy="91" r="3.5" fill="#ffd36b" style="color:#ffd36b;--delay:-2.58s"/><circle class="tree-light" cx="61" cy="94" r="3.5" fill="#69d9a1" style="color:#69d9a1;--delay:-3.01s"/></svg></div>
       <div class="sidebar-bottom">
 
 
         <div class="user-chip"><span class="avatar">●</span><span id="user-email">Пользователь</span></div>
+        <span id="access-role" hidden></span>
+        <button id="profile-open" type="button" class="nav-item">● <span>Личный кабинет</span></button>
         <button id="change-password" type="button" class="nav-item">⚿ <span>Изменить пароль</span></button>
         <button id="logout" class="nav-item">↪ <span>Выйти</span></button>
         <div class="author-credit">© 2026 CVM Hub<br>Разработано Зайцевым Тимуром<br>совместно с ИИ ✦</div>
@@ -219,7 +262,7 @@ button.diag-kpi{cursor:pointer;font:inherit}
 
     <main class="main"><div class="mobile-only mobile-nav"><button type="button" class="secondary" id="mobile-menu" aria-controls="mobile-sidebar" aria-expanded="false">☰ Меню</button><strong>CVM Hub</strong><button type="button" class="secondary" id="mobile-actions" aria-expanded="false">Действия ▾</button></div>
       <header class="topbar">
-        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.18-5.3.0</small></div>
+        <div><p class="eyebrow" id="workspace-heading">🇷🇺 Россия</p><h1>Библиотека кампаний</h1><small style="color:#8791a8;font-size:10px">Версия 2026.12.18-5.4.0</small></div>
         <div class="topbar-actions"><button id="batch-start" class="primary" disabled>↻ Обновить выбранные (0)</button><button id="delete-selected" class="secondary danger-action" type="button" disabled>Удалить выбранные (0)</button><button id="history-open" class="secondary" type="button">История обновлений</button><button id="themes-open" class="secondary" type="button">Управление тематиками</button><button id="import-campaigns" class="secondary" type="button">↓ Импорт из Excel</button><button id="export-campaigns" class="secondary" type="button">↑ Экспорт раздела</button><button id="export-all-workspaces" class="secondary" type="button">↑ Экспорт всей базы</button><button id="add-campaign" class="primary">＋ Новая кампания</button></div>
         <button id="repair-emoji" class="secondary" type="button">Восстановить эмодзи из Excel</button><input id="repair-file" type="file" accept=".xlsx" hidden><input id="import-file" type="file" accept=".xlsx,.xls,.csv" hidden>
       </header>
@@ -473,7 +516,67 @@ button.diag-kpi{cursor:pointer;font:inherit}
       <footer class="diag-preflight-actions"><p class="muted">Каналы с ошибками не будут переданы. Каналы без ссылки считаются ненастроенными. Ротация сохраняется только для подтверждённых обновлений.</p><div class="dialog-actions"><button type="button" class="secondary" data-close="diag-preflight-dialog">Отмена</button><button type="button" class="primary" id="diag-preflight-go" disabled>Продолжить</button></div></footer>
     </div>
   </dialog>
-  <script type="module" src="app.js?v=20261218-5.3.0"></script>
+  <dialog id="admin-dialog" class="diag-window admin-window" aria-labelledby="admin-title">
+    <div class="diag-shell admin-shell">
+      <header class="diag-header"><div><h2 id="admin-title">Панель администратора</h2><p class="muted">Регистрация, роли и доступ к рабочим пространствам</p></div><button id="admin-close" type="button" class="icon-button" data-close="admin-dialog" aria-label="Закрыть">×</button></header>
+      <div id="admin-stats" class="diag-kpis"></div>
+      <div class="diag-toolbar">
+        <label class="diag-search">Поиск<input id="admin-search" type="search" placeholder="Имя или email"></label>
+        <label>Статус<select id="admin-filter"><option value="all">Все пользователи</option><option value="active">Активные</option><option value="blocked">Заблокированные</option><option value="none">Без доступа</option><option value="invited">Ожидают активации</option></select></label>
+        <button id="admin-refresh" class="secondary" type="button">↻ Обновить</button>
+        <button id="admin-add" class="primary" type="button" disabled>＋ Добавить пользователя</button>
+      </div>
+      <p id="admin-status" class="muted" role="status">Загрузка списка…</p>
+      <div id="admin-layout" class="admin-layout">
+        <div id="admin-list" class="admin-list" aria-live="polite"></div>
+        <section id="admin-editor" class="admin-editor" hidden>
+          <div class="diag-header"><h3 id="admin-editor-heading">Новый пользователь</h3><button type="button" id="admin-editor-close" class="icon-button" aria-label="Закрыть">×</button></div>
+          <form id="admin-form" class="admin-form" autocomplete="off">
+            <label>Имя сотрудника<input id="admin-name" type="text" maxlength="120" required placeholder="Имя и фамилия"></label>
+            <label>Email<input id="admin-email" type="email" maxlength="254" required placeholder="name@company.com" autocomplete="off"></label>
+            <label>Роль<select id="admin-role"><option value="member">Пользователь</option><option value="admin">Администратор</option></select></label>
+            <p class="muted tiny" id="admin-role-hint"></p>
+            <fieldset class="admin-projects"><legend>Доступ к пространствам</legend>
+              <label><input type="checkbox" name="admin-project" value="ru"> 🇷🇺 Россия</label>
+              <label><input type="checkbox" name="admin-project" value="kz"> 🇰🇿 Казахстан</label>
+              <label><input type="checkbox" name="admin-project" value="zoo"> 🦖 Зоозавр</label>
+              <label><input type="checkbox" name="admin-project" value="by"> 🇧🇾 Беларусь</label>
+            </fieldset>
+            <section id="admin-register-options" class="admin-register" hidden>
+              <label>Способ регистрации<select id="admin-method"><option value="invite">Пригласить по email</option><option value="password">Временный пароль</option></select></label>
+              <p id="admin-method-hint" class="muted tiny">Приглашение требует настроенной отправки писем в Supabase.</p>
+              <div id="admin-temp-row" hidden>
+                <label>Временный пароль<input id="admin-temp" type="password" minlength="12" maxlength="72" autocomplete="new-password" placeholder="Не менее 12 символов"></label>
+                <div class="admin-password-actions"><button type="button" id="admin-generate" class="secondary">Сгенерировать</button><button type="button" id="admin-reveal" class="secondary">Показать</button></div>
+                <p class="muted tiny">Передайте пароль лично. Он не сохраняется в панели; сотрудник сможет изменить его сам.</p>
+              </div>
+            </section>
+            <p id="admin-form-error" class="error" role="alert"></p>
+            <button type="submit" class="primary" id="admin-save">Сохранить</button>
+          </form>
+        </section>
+      </div>
+      <footer class="diag-footer">Владелец защищён от удаления и блокировки. Только владелец назначает других администраторов. Удаление сотрудника не удаляет контент кампаний.</footer>
+    </div>
+  </dialog>
+  <dialog id="admin-confirm-dialog" class="diag-window admin-confirm" aria-labelledby="admin-confirm-title">
+    <div class="diag-shell">
+      <header class="diag-header"><h2 id="admin-confirm-title">Подтвердите действие</h2></header>
+      <p id="admin-confirm-text"></p>
+      <label id="admin-confirm-label" hidden>Для окончательного удаления введите УДАЛИТЬ<input id="admin-confirm-word" type="text" autocomplete="off"></label>
+      <p id="admin-confirm-error" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" id="admin-confirm-cancel">Отмена</button><button type="button" class="danger-action" id="admin-confirm-go">Подтвердить</button></div>
+    </div>
+  </dialog>
+  <dialog id="profile-dialog" class="diag-window profile-window" aria-labelledby="profile-title">
+    <div class="diag-shell">
+      <header class="diag-header"><h2 id="profile-title">Личный кабинет</h2><button class="icon-button" type="button" data-close="profile-dialog" aria-label="Закрыть">×</button></header>
+      <div class="profile-heading"><div class="profile-avatar" aria-hidden="true">●</div><div><h3 id="profile-name"></h3><p id="profile-email" class="muted"></p><span id="profile-role" class="diag-pill" data-state="ready"></span></div></div>
+      <div><h3>Доступные рабочие пространства</h3><div id="profile-workspaces" class="admin-tags"></div></div>
+      <div class="dialog-actions"><button type="button" id="profile-password" class="primary">Изменить пароль</button><button type="button" class="secondary" data-close="profile-dialog">Закрыть</button></div>
+    </div>
+  </dialog>
+  <script type="module" src="app.js?v=20261218-5.4.0"></script>
   <div id="cvm-garland" aria-hidden="true"><i style="--bulb:#ff7777;--delay:-0.00s"></i><i style="--bulb:#ffd36b;--delay:-0.24s"></i><i style="--bulb:#69d9a1;--delay:-0.48s"></i><i style="--bulb:#83c8ff;--delay:-0.72s"></i><i style="--bulb:#d9a2ff;--delay:-0.96s"></i><i style="--bulb:#ff7777;--delay:-1.20s"></i><i style="--bulb:#ffd36b;--delay:-1.44s"></i><i style="--bulb:#69d9a1;--delay:-1.68s"></i><i style="--bulb:#83c8ff;--delay:-1.92s"></i><i style="--bulb:#d9a2ff;--delay:-2.16s"></i><i style="--bulb:#ff7777;--delay:-2.40s"></i><i style="--bulb:#ffd36b;--delay:-2.64s"></i><i style="--bulb:#69d9a1;--delay:-2.88s"></i><i style="--bulb:#83c8ff;--delay:-3.12s"></i><i style="--bulb:#d9a2ff;--delay:-3.36s"></i><i style="--bulb:#ff7777;--delay:-3.60s"></i><i style="--bulb:#ffd36b;--delay:-3.84s"></i><i style="--bulb:#69d9a1;--delay:-4.08s"></i><i style="--bulb:#83c8ff;--delay:-4.32s"></i><i style="--bulb:#d9a2ff;--delay:-4.56s"></i><i style="--bulb:#ff7777;--delay:-4.80s"></i><i style="--bulb:#ffd36b;--delay:-5.04s"></i><i style="--bulb:#69d9a1;--delay:-5.28s"></i><i style="--bulb:#83c8ff;--delay:-5.52s"></i><i style="--bulb:#d9a2ff;--delay:-5.76s"></i><i style="--bulb:#ff7777;--delay:-6.00s"></i><i style="--bulb:#ffd36b;--delay:-6.24s"></i><i style="--bulb:#69d9a1;--delay:-6.48s"></i><i style="--bulb:#83c8ff;--delay:-6.72s"></i><i style="--bulb:#d9a2ff;--delay:-6.96s"></i><i style="--bulb:#ff7777;--delay:-7.20s"></i><i style="--bulb:#ffd36b;--delay:-7.44s"></i></div>
   <div id="cvm-snow" aria-hidden="true"></div>
 <script>

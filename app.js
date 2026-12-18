@@ -3,6 +3,9 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=20261203-4b";
 
 const $ = (id) => document.getElementById(id);
+const incomingAuth=new URLSearchParams(location.hash.slice(1));
+const incomingType=incomingAuth.get('type');
+const passwordCallback=['invite','recovery'].includes(incomingType)&&!!incomingAuth.get('access_token')&&!incomingAuth.has('error');
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const workspaces = { ru: "🇷🇺 Россия", kz: "🇰🇿 Казахстан", zoo: "🦖 Зоозавр", by: "🇧🇾 Беларусь" };
@@ -33,7 +36,7 @@ function setCampaignFilter(value) {
 }
 async function switchWorkspace(next) {
   if (rotationBusy || deleteBusy) return toast("Дождитесь окончания операции");
-  if (!workspaces[next] || next === workspace) return;
+  if (!canUse(next) || next === workspace) return;
   workspace = next;
   numberFilter=null; $("campaign-search").value=""; updateNumberFilterButton();
   clearWorkspaceStats();
@@ -193,14 +196,13 @@ $('password-form').onsubmit=async e=>{
 supabase.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){recoveryPending=true;setTimeout(()=>{ $('app').classList.add('hidden');$('login-screen').classList.remove('hidden');openPassword('recovery');},0);}});
 async function checkSession() {
   const { data: { session } } = await supabase.auth.getSession();
-  if (recoveryPending || recoveryLink) {
-    if(recoveryPending && session?.user && !new URLSearchParams(location.hash.slice(1)).has("error")) openPassword("recovery");
+  if (recoveryPending || recoveryLink || passwordCallback || new URLSearchParams(location.search).has("invite")) {
+    if((recoveryPending || (passwordCallback && incomingAuth.get("access_token")===session?.access_token)) && session?.user && !new URLSearchParams(location.hash.slice(1)).has("error")) openPassword("recovery");
     else $("login-error").textContent="Ссылка восстановления недействительна или истекла. Запросите новую.";
     return;
   }
   if (session?.user) {
-    setLoggedIn(session.user);
-    await loadCampaigns();
+    await enterHub(session.user);
 
 
   }
@@ -217,8 +219,7 @@ $("login-form").addEventListener("submit", async (e) => {
     $("login-error").textContent = "Не удалось войти. Проверьте email и пароль или обратитесь к администратору.";
     return;
   }
-  setLoggedIn(data.user);
-  await loadCampaigns();
+  await enterHub(data.user);
 
 
 });
@@ -754,11 +755,11 @@ function renderBannerGroup(banners, heading, emptyText) {
     <div class="banner-group-head"><strong>${heading}</strong><span class="muted tiny">${banners.length}</span></div>
     <div class="email-banners-list">${banners.map(banner => `
       <article class="email-banner-row ${getItemThemeClass(banner.themes)} ${banner.is_active && themeAllowed(banner) ? "" : "disabled-item"}">
-        <a class="email-banner-thumb" href="${escapeHtml(banner.url)}" target="_blank" rel="noopener noreferrer" title="Открыть баннер">
-          <img src="${escapeHtml(banner.url)}" alt="Превью баннера" loading="lazy">
+        <a class="email-banner-thumb" href="${Diagnostics.bannerURLValid(banner.url)?escapeHtml(banner.url):'#'}" target="_blank" rel="noopener noreferrer" title="Открыть баннер">
+          <img src="${Diagnostics.bannerURLValid(banner.url)?escapeHtml(banner.url):'data:,'}" alt="Превью баннера" loading="lazy">
         </a>
         <div class="email-banner-info">
-          <a href="${escapeHtml(banner.url)}" target="_blank" rel="noopener noreferrer" class="email-banner-url">${escapeHtml(banner.url)}</a>
+          <a href="${Diagnostics.bannerURLValid(banner.url)?escapeHtml(banner.url):'#'}" target="_blank" rel="noopener noreferrer" class="email-banner-url">${escapeHtml(banner.url)}</a>
           ${bannerThemeSelect(banner)}${themeAllowed(banner) ? "" : `<small class="muted">Исключён настройкой тематик</small>`}
         </div>
         <label class="banner-active-toggle"><input type="checkbox" data-banner-active="${banner.id}" ${banner.is_active && themeAllowed(banner) ? "checked" : ""} ${themeAllowed(banner) ? "" : 'disabled title="Отключено настройкой тематик"'}> Активен</label>
@@ -983,7 +984,7 @@ async function exportAllCampaigns(all = false) {
     toast("Ошибка экспорта: " + (error.message || error));
   } finally {
     button.disabled = false;
-    button.textContent = "↓ Экспорт раздела";
+    button.textContent = "↑ Экспорт раздела";
   }
 }
 
@@ -1007,7 +1008,7 @@ function normalizeImportWorkbook(workbook) {
     if (!code) { issues.push(`${sheetName}, строка ${rowNo}: не указан номер кампании`); return null; }
     const rawSpace = String(getCell(row, "Пространство", "workspace")).trim();
     const space = rawSpace || workspace;
-    if (!workspaces[space]) { issues.push(`${sheetName}, строка ${rowNo}: неизвестное пространство ${space}`); return null; }
+    if (!canUse(space)) { issues.push(`${sheetName}, строка ${rowNo}: нет доступа к пространству ${space}`); return null; }
     const key = JSON.stringify([space, code]);
     const current = campaignsMap.get(key) || { campaign_code: code, workspace: space };
     const name = getCell(row, "Категория кампании", "Название кампании", "name");
@@ -1120,7 +1121,7 @@ async function prepareImport(file) {
 }
 
 async function commitImport() {
-  if (!pendingImport) return;
+  if (!pendingImport || pendingImport.issues.length || pendingImport.campaigns.some(c=>!canUse(c.workspace))) return;
   const button = $("confirm-import");
   button.disabled = true;
   button.textContent = "Импортируем…";
@@ -1222,10 +1223,10 @@ function themeAllowed(item) {
   return (keys.length ? keys : ["__none__"]).some(k => allowedThemes.includes(k));
 }
 async function loadThemeSettings(space) {
-  const {data,error} = await supabase.from("app_settings").select("workspace_themes").eq("id",1).single();
+  const {data,error} = await supabase.rpc('cvm_get_workspace_themes');
   if (space !== workspace) return;
   themesReady = !error;
-  allowedThemes = Array.isArray(data?.workspace_themes?.[space]) ? data.workspace_themes[space] : null;
+  allowedThemes = Array.isArray(data?.[space]) ? data[space] : null;
   if(error) toast("Настройки тематик недоступны. Выполните SQL-миграцию.");
 }
 let themeDialogSpace;
@@ -1246,7 +1247,7 @@ $("themes-save").addEventListener("click",async()=>{
   const resetAll=resetAllThemeActivity && allThemeKeys.every(k=>keys.includes(k));
   if(resetAll && !confirm("Включить весь контент выбранного пространства, включая ранее отключённые вручную Push, Email и баннеры?")) return;
   const button=$("themes-save");button.disabled=true;
-  try {const {error}=await supabase.rpc("crm_set_workspace_themes",{p_workspace:space,p_themes:keys});if(error)throw error;
+  try {const {error}=await supabase.rpc("cvm_set_workspace_themes",{p_workspace:space,p_themes:keys});if(error)throw error;
   if(workspace===space){allowedThemes=keys;themesReady=true;}
   if(resetAll){
     const {data:cs,error:ce}=await supabase.from("campaigns").select("id").eq("workspace",space);
@@ -1261,7 +1262,6 @@ $("themes-save").addEventListener("click",async()=>{
   if(workspace===space){diagInvalidate();if(selectedCampaign)await loadItems();renderCampaigns();} $("themes-dialog").close();toast("Тематики сохранены");
   }catch(e){$("themes-error").textContent="Не удалось завершить настройку; часть изменений могла сохраниться: "+e.message;if(workspace===space&&selectedCampaign)await loadItems();}finally{button.disabled=false;}
 });
-checkSession();
 
 // 4b: confirmed per-destination rotation, independent of seasonal list positions.
 var rotationBusy=false;
@@ -1281,7 +1281,10 @@ function orderedReportKeys(r){
 }
 function reportMarkup(rows){const e=escapeHtml;const ok=rows.filter(r=>['Сохранено','Без изменений'].includes(r.status)).length,skip=rows.filter(r=>r.status==='Пропущено').length,fail=rows.length-ok-skip;const repaired=rows.filter(r=>r.statusCheck?.recovery==='Исправлено автоматически'&&['Сохранено','Без изменений'].includes(r.status)).length;const pct=ok+fail?Math.round(ok/(ok+fail)*1000)/10:0;return `<div class="report-kpis"><div>Обновлено<strong>${rows.filter(r=>r.status==='Сохранено').length}</strong></div><div>Ошибки<strong>${fail}</strong></div><div>Исправлено автоматически<strong>${repaired}</strong></div><div>Успешность<strong>${ok+fail?pct+'%':'—'}</strong></div></div><progress max="100" value="${pct}"></progress><p class="muted">Без изменений: ${rows.filter(r=>r.status==='Без изменений').length} · Пропущено: ${skip} · Успешность среди попыток</p>`+rows.map(r=>`<article class="report-entry"><header><b>${e(r.campaign)} · ${e(reportChannels[r.channel]||r.channel)}</b><span class="${['Сохранено','Без изменений'].includes(r.status)?'report-ok':'report-other'}">${e(r.status)}</span></header><p>${e(r.category||'')} · Вариант ${e(r.variant??'—')}</p>${r.statusCheck?`<p>Статус до: ${e(r.statusCheck.before||'—')} · После сохранения: ${e(r.statusCheck.first||'—')}${r.statusCheck.intermediate?' · Без параметра: '+e(r.statusCheck.intermediate):''} · Итог: ${e(r.statusCheck.final||'—')}</p><p>${e(r.statusCheck.issue||'')} ${e(r.statusCheck.recovery||'')}</p>`:''}${r.error?`<p>${e(r.error)}</p>`:''}${validTarget(r.url,r.channel==='email'?'email':'push')?`<a href="${e(r.url)}" target="_blank" rel="noopener noreferrer">Открыть ${e(reportChannels[r.channel]||r.channel)} в Mindbox ↗</a>`:''}${orderedReportKeys(r).map(k=>`<h4>${e(reportFields[k]||k)}</h4><div class="report-pair"><div><small>Было · Mindbox</small>${e(r.before?.[k]??'Нет данных')}</div><div><small>${['Сохранено','Без изменений'].includes(r.status)?'Стало · сохранение подтверждено':r.contentSaved?'Стало · ошибка статуса':'Запланировано · не подтверждено'}</small>${e(r.after?.[k]??'Нет данных')}</div></div>`).join('')}</article>`).join('');}
 function showReport(){ $('batch-results').innerHTML=reportMarkup(reportRows); }
-function transferOne(tab,url,payload){return new Promise(resolve=>{let done=false,ack=false;let timer,ackTimer;const finish=r=>{if(done)return;done=true;clearTimeout(timer);clearTimeout(ackTimer);window.removeEventListener('message',listener);resolve(r);};const listener=e=>{if(e.source!==window||e.origin!==location.origin||e.data?.result?.id!==payload.requestId)return;if(e.data.source==='CRM_ROTATION_ACK'){ack=true;clearTimeout(ackTimer);}if(e.data.source==='CRM_ROTATION_RESULT')finish(e.data.result);};window.addEventListener('message',listener);timer=setTimeout(()=>finish({ok:false,error:'Mindbox не подтвердил сохранение за 240 секунд; проверьте вручную'}),240000);ackTimer=setTimeout(()=>{if(!ack)finish({ok:false,error:'Tampermonkey не подтвердил приём задания. Проверьте включение скрипта Tampermonkey и разрешение доступа к сайту.'});},15000);try{const target=new URL(url);if(payload.isolatedJob){target.searchParams.set('crmJob',payload.requestId);target.hash='crmJob='+payload.requestId;}if(!payload.preloaded)tab.location.href=target.href;window.postMessage({...payload,targetUrl:url,source:'CRM_CONTENT_LIBRARY'},location.origin);}catch(e){finish({ok:false,error:e.message});}});}
+async function transferOne(tab,url,payload){
+ try{const fresh=await readAccess();if(fresh.blocked||!fresh.workspaces.includes(workspace))return {ok:false,error:'Доступ к проекту отозван'};}
+ catch{return {ok:false,error:'Не удалось проверить права перед передачей'};}
+ return new Promise(resolve=>{let done=false,ack=false;let timer,ackTimer;const finish=r=>{if(done)return;done=true;clearTimeout(timer);clearTimeout(ackTimer);window.removeEventListener('message',listener);resolve(r);};const listener=e=>{if(e.source!==window||e.origin!==location.origin||e.data?.result?.id!==payload.requestId)return;if(e.data.source==='CRM_ROTATION_ACK'){ack=true;clearTimeout(ackTimer);}if(e.data.source==='CRM_ROTATION_RESULT')finish(e.data.result);};window.addEventListener('message',listener);timer=setTimeout(()=>finish({ok:false,error:'Mindbox не подтвердил сохранение за 240 секунд; проверьте вручную'}),240000);ackTimer=setTimeout(()=>{if(!ack)finish({ok:false,error:'Tampermonkey не подтвердил приём задания. Проверьте включение скрипта Tampermonkey и разрешение доступа к сайту.'});},15000);try{const target=new URL(url);if(payload.isolatedJob){target.searchParams.set('crmJob',payload.requestId);target.hash='crmJob='+payload.requestId;}if(!payload.preloaded)tab.location.href=target.href;window.postMessage({...payload,targetUrl:url,source:'CRM_CONTENT_LIBRARY'},location.origin);}catch(e){finish({ok:false,error:e.message});}});}
 
 function validTarget(url,ch){try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='detmirru.mindbox.ru'&&u.pathname.startsWith('/newmailings/'+(ch==='email'?'email':'mobile-push')+'/');}catch{return false;}}
 async function runRotation(manual=null,diagPlan=null){if(!diagPlan)return;if(rotationBusy||deleteBusy)return;$('package-panel').hidden=true;if(!themesReady)return toast('Настройки тематик не загружены');const chosen=new Set(rotationSelection());if(!manual&&!chosen.size)return;if(!manual&&!confirm('Обновить выбранные кампании ('+chosen.size+'): '+workspaces[workspace]+'?'))return;const tab=window.open('about:blank','crmRotationWorker');if(!tab)return toast('Разрешите всплывающие окна');rotationBusy=true;renderCampaigns();const space=workspace,runId=crypto.randomUUID();reportRows=[];$('batch-close').disabled=false;$('batch-download').disabled=true;$('batch-dialog').showModal();$('batch-status').textContent='Подготовка…';let started=false;try{await loadThemeSettings(space);if(!themesReady)throw new Error('Не удалось повторно проверить тематики');const {error:insertError}=await supabase.from('crm_rotation_runs').insert({id:runId,workspace:space});if(insertError)throw insertError;started=true;const {data:cs,error:ce}=await supabase.from('campaigns').select('*').eq('workspace',space);if(ce)throw ce;for(const c of cs){if(!manual&&!chosen.has(c.id))continue;if(manual&&!diagPlan.ids.includes(c.id))continue;if(!manual&&!c.rotation_enabled){reportRows.push({campaign:c.campaign_code,channel:'Все',status:'Пропущено',error:'Кампания отключена'});continue;}const {data:ci,error:ie}=await supabase.from('content_items').select('*').eq('campaign_id',c.id);if(ie)throw ie;const {data:bs,error:be}=await supabase.from('email_banners').select('*').eq('campaign_id',c.id);if(be)throw be;const state={...c.rotation_state};for(const ch of manual?[manual]:['push','email']){const item=manual?Diagnostics.chooseItem(c,ch,ci,allowedThemes,true):nextVariant(c,ch,ci);const urls=ch==='push'?[['ios',c.mindbox_url_ios],['android',c.mindbox_url_android]]:[['email',c.mindbox_url_email]];const banners=[...new Set(bs.filter(b=>b.is_active&&themeAllowed(b)).map(b=>b.url).filter(Boolean))];for(const [dest,url] of urls){const row={campaign:c.campaign_code,category:c.category||c.name||'',url,at:new Date().toISOString(),channel:dest,variant:item?.sort_order??'',status:'Пропущено',error:''};const diagReason=Diagnostics.guard(diagPlan,c,dest,item,bs,allowedThemes,ci);if(diagReason||!item||!validTarget(url,ch)||(ch==='email'&&!banners.length)){row.error=diagReason||'Нет подходящего контента, баннера или корректной ссылки';}else{ $('batch-status').textContent=`${c.campaign_code} · ${dest}`;const payload=ch==='push'?{type:'MINDBox_PUSH_TRANSFER',title:item.title,text:item.body}:{type:'MINDBOX_EMAIL_TRANSFER',subject:item.subject,preheader:item.preheader,heading:item.email_heading,bannerUrl:banners.length===1?banners[0]:'${ChooseRandomText('+banners.map(u=>JSON.stringify(u)).join(',')+')}'};const r=await transferOne(tab,url,{...payload,requestId:crypto.randomUUID(),autoSave:true});Object.assign(row,{status:r.ok?((ch==='email'&&r.unchanged===true)||ch==='push'&&r.before?.title===r.after?.title&&r.before?.text===r.after?.text&&typeof r.before?.title==='string'?'Без изменений':'Сохранено'):'Ошибка / не подтверждено',error:r.error||'',before:r.before||{},after:r.after||{},statusCheck:r.statusCheck||null,contentSaved:r.contentSaved===true});if(!r.ok&&r.contentSaved)row.status='Ошибка статуса';if(r.ok||r.contentSaved===true){state[dest]={itemId:item.id,at:new Date().toISOString()};if(ch==='push')state.pendingPush=state.ios?.itemId===state.android?.itemId?null:item.id;const {error}=await supabase.from('campaigns').update({rotation_state:state}).eq('id',c.id).eq('workspace',space);if(error){row.error='Mindbox сохранён, но состояние CRM не записано: '+error.message;row.status='Частичный успех';reportRows.push(row);showReport();throw new Error(row.error);}}}reportRows.push(row);showReport();const {error:re}=await supabase.from('crm_rotation_runs').update({results:reportRows}).eq('id',runId);if(re)throw re;}}} $('batch-status').textContent='Обновление завершено';}catch(e){$('batch-status').textContent='Остановлено: '+e.message;}finally{try{if(tab&&!tab.closed&&tab.location.href==='about:blank')tab.close();}catch{}if(started)await supabase.from('crm_rotation_runs').update({results:reportRows}).eq('id',runId);rotationBusy=false;renderCampaigns();$('batch-close').disabled=false;$('batch-download').disabled=false;showReport();await loadCampaigns();if(selectedCampaign)await selectCampaign(selectedCampaign.id);}}
@@ -1410,10 +1413,10 @@ async function diagLoadData(space,ids,all=false,progress=()=>{}){
   progress('Загружаем Push, Email и баннеры…');
   const [ci,bs,settingResult]=await Promise.all([
     diagFetchChildren('content_items',keys),diagFetchChildren('email_banners',keys),
-    supabase.from('app_settings').select('workspace_themes').eq('id',1).single()
+    supabase.rpc('cvm_get_workspace_themes')
   ]);
   if(settingResult.error)throw new Error('Не удалось получить настройки тематик: '+settingResult.error.message);
-  const themeByWorkspace=Object.fromEntries(Object.keys(workspaces).map(k=>[k,Array.isArray(settingResult.data?.workspace_themes?.[k])?settingResult.data.workspace_themes[k]:null]));
+  const themeByWorkspace=Object.fromEntries(Object.keys(workspaces).map(k=>[k,Array.isArray(settingResult.data?.[k])?settingResult.data[k]:null]));
   return {cs:filtered,ci,bs,themeByWorkspace};
 }
 function diagCountMarkup(counts,kind='campaign'){
@@ -1570,3 +1573,174 @@ $('diag-preflight-go').onclick=()=>{
   // Keep the original browser gesture for opening popup windows.
   if(plan.manual)void runRotation(plan.manual,plan);else preparePackages(plan);
 };
+
+// Access always starts empty. Database policies decide access independently.
+let access=null, adminUsers=[], editing=null, adminBusy=false, confirmation=null;
+const roleNames={owner:'Владелец',admin:'Администратор',member:'Пользователь',none:'Без доступа'};
+const canAdmin=()=>access&&!access.blocked&&['owner','admin'].includes(access.role);
+const canUse=k=>!!access&&!access.blocked&&Object.hasOwn(workspaces,k)&&access.workspaces.includes(k);
+async function readAccess(){
+ const {data,error}=await supabase.rpc('cvm_my_access');
+ if(error||!Array.isArray(data?.workspaces))throw Error('Не удалось проверить доступ. Проверьте подключение и установку SQL 5.4.0.');
+ return data;
+}
+async function enterHub(user){
+ try{
+  access=await readAccess();
+  if(access.blocked||!Object.keys(workspaces).some(canUse)){
+   const message=access.blocked?'Доступ к CVM Hub заблокирован.':'Доступ ещё не назначен. Обратитесь к администратору.';
+   await supabase.auth.signOut({scope:'local'});throw Error(message);
+  }
+  workspace=Object.keys(workspaces).find(canUse);
+  document.querySelectorAll('[data-workspace]').forEach(b=>{b.hidden=!canUse(b.dataset.workspace);b.classList.toggle('active',b.dataset.workspace===workspace)});
+  $('workspace-heading').textContent=workspaces[workspace];
+  $('admin-open').hidden=!canAdmin();
+  $('access-role').hidden=false;$('access-role').textContent=roleNames[access.role];
+  $('export-all-workspaces').textContent='↑ Экспорт доступных проектов';
+  const opt=$('diag-scope').querySelector('option[value="all"]');if(opt)opt.textContent='Все доступные пространства';
+  setLoggedIn(user);$('password').value='';await loadCampaigns();
+ }catch(e){$('login-error').textContent=e.message;}
+}
+let checking=false;
+async function checkRights(){
+ if(!currentUser||checking)return;
+ checking=true;
+ try{
+  const fresh=await readAccess();
+  if(JSON.stringify(fresh)!==JSON.stringify(access)){
+    $('app').classList.add('hidden');document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.reload();
+  }
+ }catch{ /* RLS still enforced on every database operation. */ }
+ finally{checking=false;}
+}
+window.addEventListener('focus',checkRights);
+window.setInterval(checkRights,60000);
+supabase.auth.onAuthStateChange((event,session)=>{
+ if(currentUser&&(event==='SIGNED_OUT'||(session?.user&&session.user.id!==currentUser.id))){
+  $('app').classList.add('hidden');setTimeout(()=>location.reload(),0);
+ }
+});
+function tags(keys){return keys.filter(k=>Object.hasOwn(workspaces,k)).map(k=>'<span class="admin-tag">'+escapeHtml(workspaces[k])+'</span>').join('');}
+$('profile-open').onclick=()=>{
+ diagCloseMobileMenu();$('profile-name').textContent=access.name||'Мой профиль';
+ $('profile-email').textContent=currentUser.email;$('profile-role').textContent=roleNames[access.role];
+ $('profile-workspaces').innerHTML=tags(access.workspaces);$('profile-dialog').showModal();
+};
+$('profile-password').onclick=()=>{$('profile-dialog').close();openPassword('change');};
+async function adminCall(body){
+ if(!canAdmin())throw Error('Нет прав администратора.');
+ const {data,error}=await supabase.functions.invoke('cvm-admin',{body});
+ if(error){
+  let reason;try{reason=(await error.context.json()).error;}catch{}
+  throw Error(reason||'Нет ответа от cvm-admin. Проверьте публикацию функции и войдите заново.');
+ }
+ if(!data?.ok)throw Error(data?.error||'Операция не подтверждена.');
+ return data;
+}
+function stateOf(u){return u.blocked?'blocked':u.role==='none'?'none':!u.confirmed_at?'invited':'active';}
+function manageable(u){return u.id!==currentUser.id&&u.role!=='owner'&&(u.role!=='admin'||access.role==='owner');}
+function drawUsers(){
+ const q=$('admin-search').value.toLowerCase().trim(),filter=$('admin-filter').value;
+ const labels={blocked:'Заблокирован',active:'Активен',none:'Без доступа',invited:'Ожидает активации'};
+ const count=k=>adminUsers.filter(u=>stateOf(u)===k).length;
+ $('admin-stats').innerHTML=[['Пользователи',adminUsers.length],['Активные',count('active')],['Без доступа',count('none')],['Заблокированы',count('blocked')]].map(([label,n])=>'<div class="diag-kpi"><strong>'+n+'</strong><span>'+label+'</span></div>').join('');
+ $('admin-list').innerHTML=adminUsers.map((u,i)=>{
+  const state=stateOf(u),e=escapeHtml;
+  if((filter!=='all'&&filter!==state)||!(u.name+' '+u.email).toLowerCase().includes(q))return '';
+  const btn=(action,label)=>'<button type="button" class="secondary '+(action==='delete'?'danger-action':'')+'" data-index="'+i+'" data-admin-action="'+action+'">'+label+'</button>';
+  const actions=manageable(u)?(u.deletion_pending?'':btn('edit','Права')+(u.role==='none'?'':u.blocked?btn('unblock','Разблокировать'):btn('block','Заблокировать')))+(u.role==='none'&&access.role!=='owner'?'':btn('delete',u.deletion_pending?'Повторить удаление':'Удалить')):'';
+  return '<article class="admin-user"><div class="admin-avatar">'+e((u.name||u.email).slice(0,1).toUpperCase())+'</div><div class="admin-person"><strong>'+e(u.name||u.email)+'</strong><span class="diag-caption">'+e(u.email)+'</span><div class="admin-tags"><span class="admin-tag">'+e(roleNames[u.role])+'</span><span class="diag-pill" data-state="'+(state==='active'?'ready':state==='blocked'?'error':'warning')+'">'+(u.deletion_pending?'Удаление не завершено':labels[state])+'</span></div><div class="admin-tags">'+tags(u.workspaces)+'</div></div><div class="admin-actions">'+actions+'</div></article>';
+ }).join('')||'<p class="muted">Нет совпадений</p>';
+}
+function setBusy(on){
+ adminBusy=on;
+ for(const id of ['admin-add','admin-save','admin-refresh','admin-close','admin-editor-close','admin-confirm-cancel','admin-confirm-go'])$(id).disabled=on;
+ $('admin-list').inert=on;
+}
+function closeEditor(){
+ editing=null;$('admin-editor').hidden=true;$('admin-layout').classList.remove('has-editor');
+ $('admin-temp').value='';$('admin-temp').type='password';$('admin-reveal').textContent='Показать';
+}
+async function refreshUsers(message=''){
+ setBusy(true);$('admin-status').textContent='Загружаем пользователей…';
+ try{
+  adminUsers=(await adminCall({action:'list'})).users;drawUsers();$('admin-status').textContent=message||'Права действуют во всех выбранных проектах.';
+ }catch(e){adminUsers=[];$('admin-list').replaceChildren();$('admin-stats').replaceChildren();$('admin-status').textContent=message+' '+e.message;}
+ finally{setBusy(false);}
+}
+$('admin-open').onclick=()=>{
+ if(!canAdmin()||adminBusy)return;
+ diagCloseMobileMenu();closeEditor();$('admin-search').value='';$('admin-filter').value='all';
+ $('admin-dialog').showModal();void refreshUsers();
+};
+$('admin-refresh').onclick=()=>{closeEditor();void refreshUsers();};
+$('admin-search').oninput=drawUsers;$('admin-filter').onchange=drawUsers;
+$('admin-dialog').addEventListener('close',()=>{closeEditor();adminUsers=[];$('admin-list').replaceChildren();});
+for(const id of ['admin-dialog','admin-confirm-dialog'])$(id).addEventListener('cancel',e=>{if(adminBusy)e.preventDefault();});
+const projectBoxes=()=>[...document.querySelectorAll('input[name="admin-project"]')];
+function roleChanged(){
+ const all=$('admin-role').value==='admin';
+ for(const b of projectBoxes()){b.disabled=all;if(all)b.checked=true;}
+ $('admin-role-hint').textContent=all?'Все четыре проекта и управление сотрудниками.':'Все операции с кампаниями в отмеченных проектах, включая удаление и передачу в Mindbox.';
+}
+function methodChanged(){
+ const temp=!editing&&$('admin-method').value==='password';
+ $('admin-temp-row').hidden=!temp;$('admin-temp').disabled=!temp;$('admin-temp').required=temp;
+ if(!temp)$('admin-temp').value='';
+ $('admin-method-hint').textContent=temp?'Проверьте адрес сотрудника. Почта будет отмечена подтверждённой без отправки письма.':'Сотрудник получит ссылку для установки пароля. Требуется настроенная отправка писем.';
+}
+function showEditor(u=null){
+ closeEditor();editing=u;$('admin-editor').hidden=false;$('admin-layout').classList.add('has-editor');
+ $('admin-editor-heading').textContent=u?'Права сотрудника':'Новый пользователь';
+ $('admin-email').disabled=!!u;$('admin-email').value=u?.email||'';$('admin-name').value=u?.name||'';
+ $('admin-role').querySelector('option[value="admin"]').disabled=access.role!=='owner';
+ $('admin-role').value=u?.role==='admin'?'admin':'member';
+ for(const b of projectBoxes())b.checked=!!u?.workspaces.includes(b.value);
+ $('admin-register-options').hidden=!!u;$('admin-method').value='invite';
+ $('admin-form-error').textContent='';$('admin-save').textContent=u?'Сохранить права':'Зарегистрировать';
+ roleChanged();methodChanged();$('admin-editor').scrollIntoView({block:'nearest'});$('admin-name').focus();
+}
+$('admin-add').onclick=()=>showEditor();$('admin-editor-close').onclick=closeEditor;
+$('admin-role').onchange=roleChanged;$('admin-method').onchange=methodChanged;
+$('admin-reveal').onclick=()=>{const el=$('admin-temp');el.type=el.type==='password'?'text':'password';$('admin-reveal').textContent=el.type==='password'?'Показать':'Скрыть';};
+$('admin-generate').onclick=()=>{
+ const alphabet='abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%_-';
+ $('admin-temp').value='Aa7!'+Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>alphabet[x%alphabet.length]).join('');
+ $('admin-temp').type='text';$('admin-reveal').textContent='Скрыть';
+};
+$('admin-form').onsubmit=async e=>{
+ e.preventDefault();if(adminBusy)return;
+ const body={action:editing?'edit':'create',name:$('admin-name').value.trim(),role:$('admin-role').value,workspaces:projectBoxes().filter(b=>b.checked).map(b=>b.value)};
+ if(!body.name||!body.workspaces.length){$('admin-form-error').textContent='Укажите имя и хотя бы один проект.';return;}
+ if(editing)body.target=editing.id;
+ else{
+  body.email=$('admin-email').value.trim();body.method=$('admin-method').value;
+  if(body.method==='password')body.password=$('admin-temp').value;
+ }
+ if(body.role==='admin'&&editing?.role!=='admin'&&!confirm('Предоставить доступ ко всем проектам и управлению сотрудниками?'))return;
+ setBusy(true);$('admin-form-error').textContent='';
+ try{const r=await adminCall(body);closeEditor();$('admin-search').value='';$('admin-filter').value='all';await refreshUsers(r.message);}
+ catch(err){$('admin-form-error').textContent=err.message;}
+ finally{setBusy(false);}
+};
+$('admin-list').onclick=e=>{
+ const b=e.target.closest('[data-admin-action]');if(!b||adminBusy)return;
+ const u=adminUsers[Number(b.dataset.index)],action=b.dataset.adminAction;if(!u||!manageable(u))return;
+ if(action==='edit')return showEditor(u);
+ closeEditor();confirmation={action,target:u.id};
+ const label={delete:'Удалить пользователя',block:'Заблокировать доступ',unblock:'Восстановить доступ'}[action];
+ $('admin-confirm-title').textContent=label+'?';$('admin-confirm-text').textContent=u.email+' — '+({delete:'учётная запись будет удалена из Supabase Auth без возможности отмены. Кампании сохранятся.',block:'доступ к данным CVM Hub будет закрыт во всех проектах.',unblock:'доступ к назначенным проектам будет восстановлен.'}[action]);
+ $('admin-confirm-word').value='';$('admin-confirm-label').hidden=action!=='delete';
+ $('admin-confirm-error').textContent='';$('admin-confirm-go').disabled=action==='delete';$('admin-confirm-go').textContent=label;
+ $('admin-confirm-dialog').showModal();
+};
+$('admin-confirm-word').oninput=()=>{$('admin-confirm-go').disabled=adminBusy||$('admin-confirm-word').value.trim()!=='УДАЛИТЬ';};
+$('admin-confirm-cancel').onclick=()=>$('admin-confirm-dialog').close();
+$('admin-confirm-go').onclick=async()=>{
+ if(!confirmation||adminBusy||(confirmation.action==='delete'&&$('admin-confirm-word').value.trim()!=='УДАЛИТЬ'))return;
+ setBusy(true);
+ try{const r=await adminCall(confirmation);$('admin-confirm-dialog').close();confirmation=null;await refreshUsers(r.message);}
+ catch(e){$('admin-confirm-error').textContent=e.message;}
+ finally{setBusy(false);}
+};
+void checkSession();
